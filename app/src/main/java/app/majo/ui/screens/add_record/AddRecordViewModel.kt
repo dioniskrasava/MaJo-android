@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
+import app.majo.domain.model.action.isSelectableForRecord
 import app.majo.domain.model.record.ActionRecord
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
@@ -52,14 +53,29 @@ class AddRecordViewModel(
     private val _showNumberInput = MutableStateFlow(false)
     val showNumberInput: StateFlow<Boolean> = _showNumberInput.asStateFlow()
 
+    /**
+     * Показывать ли архивные активности в выпадающем списке (решение П3).
+     *
+     * По умолчанию false: архивные скрыты, иначе список постепенно превращается
+     * в свалку. Но записать что-то задним числом в архивную активность можно
+     * (решение №21) — для этого пользователь сам включает переключатель.
+     * Это разовый выбор экрана, а не настройка приложения.
+     */
+    private val _showArchived = MutableStateFlow(false)
+    val showArchived: StateFlow<Boolean> = _showArchived.asStateFlow()
+
     init {
         viewModelScope.launch {
             actionRepository.getActions().collect { list ->
                 _activities.value = list
                 // Выбираем первую активность только если нет выбранной и не в режиме редактирования
-                if (!_isEditMode.value && _selectedAction.value == null && list.isNotEmpty()) {
-                    _selectedAction.value = list.first()
-                    _showNumberInput.value = (list.first().type != ActionType.BINARY)
+                // По умолчанию подставляем первую **живую** активность: архивная
+                // не должна выбираться сама собой, иначе новая запись молча
+                // отправится в закрытую активность.
+                val firstSelectable = list.firstOrNull { it.isSelectableForRecord(_showArchived.value) }
+                if (!_isEditMode.value && _selectedAction.value == null && firstSelectable != null) {
+                    _selectedAction.value = firstSelectable
+                    _showNumberInput.value = (firstSelectable.type != ActionType.BINARY)
                     calculatePoints()
                 }
             }
@@ -215,6 +231,24 @@ class AddRecordViewModel(
         }
     }
 
+
+    /**
+     * Включает/выключает показ архивных активностей в выпадающем списке.
+     *
+     * Выключение не сбрасывает уже выбранную архивную активность: человек мог
+     * выбрать её намеренно, чтобы дописать историю, и молчаливая подмена
+     * выбранного значения хуже, чем «странный» вид списка.
+     */
+    fun setShowArchived(show: Boolean) {
+        _showArchived.value = show
+        // Если до этого ни одна активность не была выбрана (одни архивные),
+        // включаем режим «показать архивные» — и первая из них становится выбранной,
+        // иначе поле выбора останется пустым при непустом списке.
+        if (show && _selectedAction.value == null) {
+            val first = _activities.value.firstOrNull()
+            if (first != null) selectAction(first)
+        }
+    }
 
     fun selectActionById(activityId: Long) {
         viewModelScope.launch {

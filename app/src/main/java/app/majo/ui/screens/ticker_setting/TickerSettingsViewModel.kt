@@ -21,7 +21,9 @@ class TickerSettingsViewModel(
 
     init {
         viewModelScope.launch {
-            actionRepository.getActions().collect { list ->
+            // Тикеры нужны только матрице, а архивных строк в ней нет — значит
+            // и настраивать для них нечего.
+            actionRepository.getActiveActions().collect { list ->
                 _actions.value = list
                 _tickerMap.value = list.associate { it.id to it.ticker }
             }

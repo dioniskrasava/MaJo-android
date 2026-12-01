@@ -28,6 +28,13 @@ import app.majo.domain.model.action.ActionColors
  * @property isEditMode Флаг, указывающий, находится ли экран в режиме редактирования (true)
  * или создания новой активности (false).
  * @property editId ID активности, если экран находится в режиме редактирования.
+ * @property isArchived Активность сейчас в архиве (загружено из `Action.isActive = false`).
+ * От этого зависит, какая кнопка показывается: «В архив» или «Вернуть из архива».
+ * @property recordsCount Сколько записей у активности. Непустую активность нельзя
+ * удалить — только отправить в архив (решение №7), поэтому число показывается
+ * в диалоге подтверждения.
+ * @property pendingDeleteBlocked Флаг: пользователь нажал «Удалить», но у активности
+ * есть записи. UI показывает диалог «удалить нельзя, отправить в архив?».
  */
 data class AddActionState(
     val name: String = "",
@@ -44,5 +51,8 @@ data class AddActionState(
     val isEditMode: Boolean = false,
     val editId: Long? = null,
     val color: String = ActionColors.availableColors.first(),   // выбранный цвет
-    val availableColors: List<String> = ActionColors.availableColors   // список всех цветов
+    val availableColors: List<String> = ActionColors.availableColors,   // список всех цветов
+    val isArchived: Boolean = false,
+    val recordsCount: Int = 0,
+    val pendingDeleteBlocked: Boolean = false
 )

@@ -185,23 +185,80 @@ fun AddActivityScreen(
                 )
             }
 
-            // КНОПКА УДАЛИТЬ (только в режиме редактирования)
+            // Кнопки управления жизнью активности (только в режиме редактирования).
+            //
+            // «Удалить» есть всегда: ViewModel сам решит, можно ли. Если у активности
+            // есть записи, вместо удаления откроется диалог «отправить в архив?» —
+            // история дороже удобства (решение №7), и об этом нужно сказать честно.
             if (state.isEditMode) {
                 Spacer(Modifier.height(HEIGHT_SPACER.dp))
 
+                // Архивная активность первой показывает «Вернуть»: вернуть проще,
+                // чем удалять, и именно это чаще всего нужно.
+                if (state.isArchived) {
+                    Text(
+                        text = stringResource(R.string.archive_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { viewModel.onEvent(AddActionEvent.OnUnarchiveClick) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.unarchive))
+                    }
+                    Spacer(Modifier.height(HEIGHT_SPACER.dp))
+                }
+
                 Button(
-                    onClick = { /* TODO: viewModel.onEvent(AddActionEvent.OnDeleteClick) */ viewModel.delete() },
+                    onClick = { viewModel.onEvent(AddActionEvent.OnDeleteClick) },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(	stringResource(R.string.delete))
+                    Text(stringResource(R.string.delete))
+                }
+
+                // Живой активности с записями удаление недоступно, но архив — да.
+                if (!state.isArchived) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { viewModel.onEvent(AddActionEvent.OnArchiveClick) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.archive))
+                    }
                 }
             }
 
 
         }
+    }
+
+    // Диалог «удалить нельзя»: пользователь нажал «Удалить» у активности с записями.
+    // Вместо молчаливого отказа предлагаем единственный безопасный путь — архив.
+    if (state.pendingDeleteBlocked) {
+        AlertDialog(
+            onDismissRequest = { viewModel.onEvent(AddActionEvent.OnDeleteBlockedDismissed) },
+            title = { Text(stringResource(R.string.delete_blocked_title)) },
+            text = { Text(stringResource(R.string.delete_blocked_message, state.recordsCount)) },
+            // Для уже архивной активности предлагать архив бессмысленно:
+            // остаётся только объяснить, почему удалить нельзя.
+            confirmButton = {
+                if (!state.isArchived) {
+                    TextButton(onClick = { viewModel.onEvent(AddActionEvent.OnArchiveClick) }) {
+                        Text(stringResource(R.string.archive))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onEvent(AddActionEvent.OnDeleteBlockedDismissed) }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 

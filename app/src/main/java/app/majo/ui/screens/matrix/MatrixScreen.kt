@@ -194,10 +194,13 @@ fun MatrixScreen(
 
         }
 
-        // Диалог бинарного ввода
-        if (showBinaryDialog && pendingBinaryActionId != null && pendingBinaryDayStart != null) {
+        // Диалог бинарного ввода.
+        // Активность ищем безопасно: пока диалог открыт, её могли отправить в архив
+        // (тогда её уже нет в `state.actions`), и `!!` уронил бы экран.
+        val pendingAction = state.actions.find { it.id == pendingBinaryActionId }
+        if (showBinaryDialog && pendingAction != null && pendingBinaryDayStart != null) {
             BinaryRecordDialog(
-                action = state.actions.find { it.id == pendingBinaryActionId }!!,
+                action = pendingAction,
                 dayStart = pendingBinaryDayStart!!,
                 onDismiss = { showBinaryDialog = false },
                 onConfirm = { value ->

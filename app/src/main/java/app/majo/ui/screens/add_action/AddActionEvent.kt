@@ -71,4 +71,35 @@ sealed interface AddActionEvent {
     object OnSavedHandled : AddActionEvent
 
     data class OnColorChange(val color: String) : AddActionEvent
+
+    /**
+     * Событие: Пользователь нажал «Удалить».
+     *
+     * Удаление возможно только для активности без записей. Если история есть,
+     * ViewModel не удаляет ничего, а выставляет `pendingDeleteBlocked = true` —
+     * UI покажет диалог «удалить нельзя, отправить в архив?».
+     */
+    object OnDeleteClick : AddActionEvent
+
+    /**
+     * Событие: Пользователь подтвердил отправку в архив (со страницы формы
+     * или из диалога после запрета удаления).
+     *
+     * Закрывает текущий период жизни: активность уходит из матрицы и обычного
+     * выбора записи, но её история остаётся. После архивации экран закрывается.
+     */
+    object OnArchiveClick : AddActionEvent
+
+    /**
+     * Событие: Пользователь нажал «Вернуть из архива».
+     *
+     * Открывает новый период жизни. Экран остаётся открытым — человек может
+     * сразу поправить активность после возврата.
+     */
+    object OnUnarchiveClick : AddActionEvent
+
+    /**
+     * Событие: Пользователь закрыл диалог «удалить нельзя» без архивации.
+     */
+    object OnDeleteBlockedDismissed : AddActionEvent
 }

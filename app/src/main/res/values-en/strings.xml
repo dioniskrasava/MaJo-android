@@ -43,6 +43,19 @@
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="validation_error">Name and valid points value are required</string>
+
+    <!-- Activity archive (step 5) -->
+    <string name="archive">Archive</string>
+    <string name="unarchive">Restore from archive</string>
+    <string name="archive_hint">This activity is archived: it is hidden from the matrix and the regular record picker, but its history is kept.</string>
+    <string name="delete_blocked_title">Cannot delete</string>
+    <string name="delete_blocked_message">This activity has records: %1$d. Deleting would break the journal, so it can only be archived.</string>
+    <string name="archive_tab_active">Active</string>
+    <string name="archive_tab_archived">Archive</string>
+    <string name="archived_badge">archived</string>
+    <string name="empty_archived_activities">Archive is empty</string>
+    <string name="show_archived">Show archived</string>
+    <string name="no_selectable_activities">No available activities</string>
     <string name="app_language">App language</string>
     <string name="dark_theme">Use dark theme</string>
     <string name="accent_color">Accent color</string>

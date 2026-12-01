@@ -3,8 +3,10 @@ package app.majo.ui.screens.add_action
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.DeleteResult
 import app.majo.domain.repository.ActionRepository
-import app.majo.domain.model.ActionTypeUnitMapper 
+import app.majo.domain.repository.RecordRepository
+import app.majo.domain.model.ActionTypeUnitMapper
 import app.majo.domain.model.action.UnitType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -18,10 +20,17 @@ import kotlinx.coroutines.launch
  * 2. Выполняет валидацию, конвертацию типов и бизнес-логику (сохранение/обновление/удаление)
  * через [ActionRepository].
  *
- * @property repository Контракт репозитория, используемый для выполнения CRUD-операций.
+ * Архив (шаг 5): удаление разрешено только для активности без записей. Иначе
+ * экран предлагает «В архив» — это закрывает период жизни и сохраняет историю
+ * (решение №7 от 2026-12-01). Количество записей нужно форме, чтобы честно
+ * сказать пользователю, что именно сохранится.
+ *
+ * @property repository Контракт репозитория, используемый для CRUD-операций и архива.
+ * @property recordRepository Нужен только для подсчёта записей перед удалением.
  */
 class AddActionViewModel(
-    private val repository: ActionRepository
+    private val repository: ActionRepository,
+    private val recordRepository: RecordRepository
 ) : ViewModel() {
 
     /**
@@ -38,7 +47,7 @@ class AddActionViewModel(
      *
      * Это центральный диспетчер, который направляет события:
      * - Простые изменения полей -> прямое обновление состояния.
-     * - Сложные действия (Сохранить) -> вызов приватной логики.
+     * - Сложные действия (Сохранить, Удалить, В архив) -> вызов приватной логики.
      */
     fun onEvent(event: AddActionEvent) {
         when (event) {
@@ -94,6 +103,15 @@ class AddActionViewModel(
             AddActionEvent.OnSavedHandled ->
                 // Очистка флага после того, как UI использовал его для навигации
                 state.update { it.copy(isSaved = false) }
+
+            AddActionEvent.OnDeleteClick -> delete()
+
+            AddActionEvent.OnArchiveClick -> archive()
+
+            AddActionEvent.OnUnarchiveClick -> unarchive()
+
+            AddActionEvent.OnDeleteBlockedDismissed ->
+                state.update { it.copy(pendingDeleteBlocked = false) }
         }
     }
 
@@ -133,6 +151,8 @@ class AddActionViewModel(
                 color = s.color
             )
 
+            // Репозиторий сам откроет первый период жизни: без него активность
+            // считалась бы архивной и не попала бы в матрицу/выбор записи.
             repository.insert(newActivity)
 
             // Устанавливаем isSaved = true для навигации UI
@@ -149,11 +169,15 @@ class AddActionViewModel(
      * Загружает существующую активность по ID для режима редактирования.
      * Вызывается из Composable с помощью LaunchedEffect.
      *
+     * Заодно подтягивает статус архива и число записей: от них зависит,
+     * можно ли удалить активность и какую кнопку показать.
+     *
      * @param id ID активности для загрузки.
      */
     fun loadAction(id: Long) {
         viewModelScope.launch {
             val action = repository.getActionById(id)
+            val recordsCount = recordRepository.countForActivity(id)
             action?.let {
                 // 1. Сначала рассчитываем корректный список единиц для загруженного типа
                 val availableUnitsForLoadedAction = ActionTypeUnitMapper.getValidUnitsForActionType(it.type) // <-- ИЗМЕНЕНИЕ
@@ -174,7 +198,9 @@ class AddActionViewModel(
                         // Настраиваем режим редактирования
                         isEditMode = true,
                         editId = id,
-                        color = it.color
+                        color = it.color,
+                        isArchived = !it.isActive,
+                        recordsCount = recordsCount
                     )
                 }
             }
@@ -231,22 +257,66 @@ class AddActionViewModel(
     }
 
     /**
-     * Удаляет активность из репозитория.
+     * Удаление активности.
      *
-     * Запускает навигацию (закрытие экрана) после успешного удаления.
+     * Удалить можно только активность **без записей**. Если история есть,
+     * репозиторий вернёт [DeleteResult.Blocked], а форма покажет диалог
+     * «удалить нельзя, отправить в архив?»: удаление разорвало бы журнал,
+     * и это осознанное продуктовое ограничение, а не техническое.
      */
-    fun delete() {
+    private fun delete() {
         val id = state.value.editId ?: return
 
         viewModelScope.launch {
-            repository.delete(id)
+            when (val result = repository.delete(id)) {
+                DeleteResult.Deleted -> {
+                    // Устанавливаем isSaved = true, чтобы вызвать onSaved() в Composable
+                    state.update { it.copy(isSaved = true) }
+                }
 
-            // Устанавливаем isSaved = true, чтобы вызвать onSaved() в Composable
+                is DeleteResult.Blocked -> {
+                    state.update {
+                        it.copy(
+                            pendingDeleteBlocked = true,
+                            recordsCount = result.reason.recordsCount
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Отправка в архив: закрывает текущий период жизни и закрывает экран.
+     *
+     * Вызывается и с кнопки «В архив», и из диалога «удалить нельзя».
+     */
+    private fun archive() {
+        val id = state.value.editId ?: return
+
+        viewModelScope.launch {
+            repository.archive(id)
             state.update {
                 it.copy(
+                    isArchived = true,
+                    pendingDeleteBlocked = false,
                     isSaved = true
                 )
             }
+        }
+    }
+
+    /**
+     * Возврат из архива: открывает новый период жизни, экран не закрывает.
+     *
+     * Человек может вернуть активность и сразу поправить её настройки.
+     */
+    private fun unarchive() {
+        val id = state.value.editId ?: return
+
+        viewModelScope.launch {
+            repository.unarchive(id)
+            state.update { it.copy(isArchived = false) }
         }
     }
 }

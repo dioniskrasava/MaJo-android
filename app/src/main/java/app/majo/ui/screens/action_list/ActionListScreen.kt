@@ -3,14 +3,18 @@ package app.majo.ui.screens.action_list
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,12 +24,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.majo.R
+import app.majo.domain.model.action.ActionListTab
+import app.majo.domain.model.action.NatureFilter
 import app.majo.ui.components.ActionCard
 import app.majo.ui.components.NatureFilterRow
 import app.majo.ui.components.emptyActivitiesText
@@ -37,8 +46,12 @@ import app.majo.ui.screens.settings.SettingsViewModel
  * Экран списка активностей.
  *
  * Сверху — общий фильтр природы (шаг 4): один на всё приложение, выбор хранится
- * в настройках. Фильтрует только список; данные не меняются, поэтому снять фильтр
- * достаточно, чтобы вернуть всё.
+ * в настройках. Ниже — переключатель «Активные / Архив» (шаг 5): архивные
+ * активности скрыты из матрицы и обычного выбора записи, но не исчезли из истории,
+ * поэтому в список их надо вернуть отдельной вкладкой.
+ *
+ * Оба переключателя только меняют **видимое**; сами данные не трогаются,
+ * поэтому снять фильтр или вернуться на «Активные» достаточно, чтобы увидеть всё.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,9 +64,15 @@ fun ActionListScreen(
     val state by viewModel.state.collectAsState()
     val settingsState by settingsViewModel.state.collectAsState()
 
+    // Вкладка архива — состояние экрана, а не настройка: это разовый взгляд,
+    // его не нужно помнить между запусками (в отличие от фильтра природы).
+    var tab by rememberSaveable { mutableStateOf(ActionListTab.ACTIVE) }
+
     val natureFilter = settingsState.natureFilter
-    val visibleActions = remember(state.actions, natureFilter) {
-        state.actions.filter { natureFilter.matches(it.nature) }
+    val visibleActions = remember(state.actions, natureFilter, tab) {
+        state.actions
+            .filter { tab.matches(it) }
+            .filter { natureFilter.matches(it.nature) }
     }
 
     Scaffold(
@@ -84,9 +103,28 @@ fun ActionListScreen(
                 onSelect = { settingsViewModel.onEvent(SettingsEvent.NatureFilterChanged(it)) }
             )
 
+            // Активные / Архив. Подписи короткие, поэтому хватает двух чипов.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                FilterChip(
+                    selected = tab == ActionListTab.ACTIVE,
+                    onClick = { tab = ActionListTab.ACTIVE },
+                    label = { Text(stringResource(R.string.archive_tab_active)) }
+                )
+                Spacer(Modifier.size(8.dp))
+                FilterChip(
+                    selected = tab == ActionListTab.ARCHIVED,
+                    onClick = { tab = ActionListTab.ARCHIVED },
+                    label = { Text(stringResource(R.string.archive_tab_archived)) }
+                )
+            }
+
             if (visibleActions.isEmpty()) {
                 // К7: при включённом фильтре объясняем, что активностей такого вида нет,
-                // а не показываем пустой экран.
+                // а не показываем пустой экран. Пустой архив — отдельным текстом.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -94,7 +132,11 @@ fun ActionListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = natureFilter.emptyActivitiesText(),
+                        text = if (tab == ActionListTab.ARCHIVED && natureFilter == NatureFilter.ALL) {
+                            stringResource(R.string.empty_archived_activities)
+                        } else {
+                            natureFilter.emptyActivitiesText()
+                        },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

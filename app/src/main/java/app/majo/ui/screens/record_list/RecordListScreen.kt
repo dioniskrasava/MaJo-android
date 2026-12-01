@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.isArchivedMarkerNeeded
 import app.majo.domain.model.record.ActionRecord
 import app.majo.ui.components.getActionIcon
 import app.majo.ui.shared.SharedRecordsViewModel
@@ -331,11 +332,23 @@ fun RecordItem(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = action?.name ?: stringResource(R.string.deleted_activity),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = action?.name ?: stringResource(R.string.deleted_activity),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    // Архивная активность в истории помечается, а не прячется:
+                    // журнал — это история, и запись не должна «исчезать» из-за архива.
+                    if (action != null && action.isArchivedMarkerNeeded()) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.archived_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
                 Text(
                     text = timeFormatter.format(Date(record.timestamp)),
                     style = MaterialTheme.typography.bodySmall,

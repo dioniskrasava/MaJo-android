@@ -39,6 +39,9 @@ class RecordRepositoryImpl @Inject constructor(
         dao.delete(id)
     }
 
+    override suspend fun countForActivity(activityId: Long): Int =
+        dao.countForActivity(activityId)
+
     override fun getAllRecords(): Flow<List<ActionRecord>> =
         dao.getAllRecords().map { list -> list.map { it.toDomain() } }
 

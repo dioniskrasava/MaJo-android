@@ -2,6 +2,7 @@ package app.majo.data.local.mappers
 
 import app.majo.data.local.ActionEntity
 import app.majo.data.local.ActionPeriodEntity
+import app.majo.data.local.ActionWithStatus
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
@@ -42,6 +43,18 @@ fun ActionEntity.toDomain(): Action = Action(
     isDaily = isDaily,
     dailyMinValue = dailyMinValue
 )
+
+/**
+ * Преобразует активность вместе с живым статусом архива в доменную модель.
+ *
+ * `isActive` берётся из [ActionWithStatus.activeNow], а не из колонки
+ * `actions.isActive`: источник истины — открытый период жизни (решение №20).
+ * Колонка может отставать от периодов, если база правилась вручную.
+ *
+ * @return Доменная модель, где `isActive = false` означает «в архиве».
+ */
+fun ActionWithStatus.toDomain(): Action =
+    action.toDomain().copy(isActive = activeNow)
 
 /**
  * Преобразует доменную модель [Action] в сущность базы данных [ActionEntity].

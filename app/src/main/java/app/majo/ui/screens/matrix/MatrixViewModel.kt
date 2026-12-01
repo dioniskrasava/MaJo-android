@@ -16,9 +16,10 @@ import java.util.concurrent.TimeUnit
 /**
  * Состояние матрицы.
  *
- * [actions] — **полный** список активностей, без учёта фильтра природы: экран сам
- * отбирает видимые строки, а полный список нужен, чтобы найти активность для
- * диалога быстрой записи (`state.actions.find { … }`).
+ * [actions] — список **живых** активностей (без архивных, решение №22), но **до**
+ * фильтра природы: экран сам отбирает видимые строки, а этот список нужен,
+ * чтобы найти активность для диалога быстрой записи (`state.actions.find { … }`).
+ * Архивных здесь нет вовсе — их строкам в матрице не место.
  */
 data class MatrixState(
     val startDate: Long = 0L,
@@ -37,7 +38,8 @@ class MatrixViewModel(
     private val _periodType = MutableStateFlow(MatrixPeriodType.MONTH)
     private val _currentStartDate = MutableStateFlow(getStartOfCurrentPeriod(MatrixPeriodType.MONTH))
 
-    private val actionsFlow = actionRepository.getActions()
+    // Только живые активности: архивные скрыты из матрицы целиком (решение №22).
+    private val actionsFlow = actionRepository.getActiveActions()
 
     private val recordsMapFlow = combine(_currentStartDate, _periodType) { start, type ->
         val end = getEndOfPeriod(start, type)

@@ -46,6 +46,14 @@ interface RecordRepository {
 
     suspend fun delete(id: Long)
 
+    /**
+     * Сколько записей у активности.
+     *
+     * Нужно форме активности: непустую активность нельзя удалить — только
+     * отправить в архив (решение №7), и число записей показывается пользователю.
+     */
+    suspend fun countForActivity(activityId: Long): Int
+
     fun getAllRecords(): Flow<List<ActionRecord>>
 
     suspend fun getAllRecordsSync(): List<ActionRecord>

@@ -53,6 +53,19 @@
     <string name="delete">Удалить</string>
     <string name="validation_error">Необходимо указать название и верное значение очков</string>
 
+    <!-- Архив активности (шаг 5) -->
+    <string name="archive">В архив</string>
+    <string name="unarchive">Вернуть из архива</string>
+    <string name="archive_hint">Активность в архиве: её нет в матрице и в обычном выборе записи, но её история осталась.</string>
+    <string name="delete_blocked_title">Удалить нельзя</string>
+    <string name="delete_blocked_message">У этой активности есть записи: %1$d. Удаление разорвало бы журнал, поэтому её можно только убрать в архив.</string>
+    <string name="archive_tab_active">Активные</string>
+    <string name="archive_tab_archived">Архив</string>
+    <string name="archived_badge">в архиве</string>
+    <string name="empty_archived_activities">В архиве пусто</string>
+    <string name="show_archived">Показать архивные</string>
+    <string name="no_selectable_activities">Нет доступных активностей</string>
+
     <!-- Настройки -->
     <string name="app_language">Язык приложения</string>
     <string name="dark_theme">Использовать темную тему</string>

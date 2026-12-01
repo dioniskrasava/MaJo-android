@@ -221,7 +221,7 @@ fun MainScreen(
             // МАРШРУТ 3: Создание активности
             composable("addActivity") {
                 val vm: AddActionViewModel = viewModel(
-                    factory = AddActionViewModelFactory(actionRepository)
+                    factory = AddActionViewModelFactory(actionRepository, recordRepository)
                 )
                 AddActivityScreen(
                     viewModel = vm,
@@ -236,7 +236,7 @@ fun MainScreen(
                 // Извлечение аргумента "id" из маршрута и его преобразование
                 val id = backStackEntry.arguments?.getString("id")!!.toLong()
                 val vm: AddActionViewModel = viewModel(
-                    factory = AddActionViewModelFactory(actionRepository)
+                    factory = AddActionViewModelFactory(actionRepository, recordRepository)
                 )
                 AddActivityScreen(
                     viewModel = vm,

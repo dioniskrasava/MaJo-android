@@ -31,6 +31,15 @@ interface RecordDao {
     @Query("SELECT * FROM records ORDER BY timestamp DESC")
     fun getAllRecords(): Flow<List<RecordEntity>>
 
+    /**
+     * Сколько записей у активности.
+     *
+     * Нужно форме активности: непустую активность нельзя удалить — только
+     * отправить в архив, и пользователю надо показать, сколько записей сохранится.
+     */
+    @Query("SELECT COUNT(*) FROM records WHERE activityId = :activityId")
+    suspend fun countForActivity(activityId: Long): Int
+
     @Query("SELECT * FROM records")
     suspend fun getAllRecordsSync(): List<RecordEntity>
 }

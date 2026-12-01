@@ -1,9 +1,16 @@
 package app.majo.data.repository
 
+import androidx.room.withTransaction
 import app.majo.data.local.dao.ActionDao
+import app.majo.data.local.dao.ActionPeriodDao
+import app.majo.data.local.dao.RecordDao
+import app.majo.data.local.database.AppDatabase
 import app.majo.data.local.mappers.toDomain
 import app.majo.data.local.mappers.toEntity
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.ActionPeriod
+import app.majo.domain.model.action.DeleteBlockedReason
+import app.majo.domain.model.action.DeleteResult
 import app.majo.domain.repository.ActionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -16,76 +23,161 @@ import javax.inject.Inject
  * для данных, связанных с активностями. Он изолирует бизнес-логику (ViewModel)
  * от деталей реализации базы данных (Room/DAO).
  *
- * @property dao Объект доступа к данным [ActionDao], через который
- * осуществляется фактическое взаимодействие с локальной базой данных.
+ * Почему зависимостей три, а не один DAO: архив живёт в двух таблицах
+ * (`actions` + `action_periods`), а правило «непустую не удалять» требует
+ * посчитать записи. Все изменения статуса делаются **в одной транзакции**
+ * ([AppDatabase.withTransaction]), иначе активность и её период разъедутся
+ * при сбое между двумя запросами.
+ *
+ * @property database База нужна только для транзакций между DAO.
+ * @property dao Объект доступа к данным [ActionDao].
+ * @property periodDao DAO периодов жизни активности.
+ * @property recordDao DAO записей — только для подсчёта перед удалением.
  */
 class ActionRepositoryImpl @Inject constructor(
-    private val dao: ActionDao
+    private val database: AppDatabase,
+    private val dao: ActionDao,
+    private val periodDao: ActionPeriodDao,
+    private val recordDao: RecordDao
 ) : ActionRepository {
 
     /**
      * Получает реактивный поток всех активностей из локальной базы данных.
      *
      * Используется оператор **[Flow.map]** для преобразования реактивного потока
-     * данных из формата базы данных ([ActionEntity]) в формат доменной модели ([Action]),
-     * используемый бизнес-логикой. Это критически важно для архитектуры.
+     * данных из формата базы данных ([ActionWithStatus]) в формат доменной модели
+     * ([Action]) с живым статусом архива.
      *
      * @return [Flow] списка доменных моделей [Action].
      */
     override fun getActions(): Flow<List<Action>> =
-        dao.getActions().map { list ->
-            // Применяем функцию toDomain() к каждому элементу списка
-            list.map { it.toDomain() }
-        }
+        dao.getActions().map { list -> list.map { it.toDomain() } }
+
+    override fun getActiveActions(): Flow<List<Action>> =
+        dao.getActiveActions().map { list -> list.map { it.toDomain() } }
 
     /**
      * Получает одну доменную модель [Action] по ее ID.
      *
-     * Сначала извлекает сущность [ActionEntity] из DAO, затем преобразует ее
-     * в доменную модель [Action] с помощью функции-расширения `toDomain()`.
-     *
      * @param id ID активности.
      * @return [Action] или null, если активность не найдена.
      */
-    override suspend fun getActionById(id: Long): Action? =
-        dao.getById(id)?.toDomain()
+    override suspend fun getActionById(id: Long): Action? {
+        val entity = dao.getById(id) ?: return null
+        // Статус архива — по периодам: колонка isActive может отставать от них.
+        val hasOpenPeriod = periodDao.getOpenPeriod(id) != null
+        return entity.toDomain().copy(isActive = hasOpenPeriod)
+    }
 
     /**
-     * Вставляет новую доменную модель [Action] в базу данных.
+     * Вставляет новую активность и сразу открывает её первый период жизни.
      *
-     * Сначала преобразует доменную модель [Action] в [ActionEntity]
-     * с помощью `toEntity()`, а затем делегирует операцию вставки DAO.
+     * Без периода новая активность считалась бы архивной: она не попала бы
+     * ни в матрицу, ни в обычный выбор записи.
      *
      * @param action Доменная модель [Action] для вставки.
      */
     override suspend fun insert(action: Action) {
-        dao.insert(action.toEntity())
+        database.withTransaction {
+            val id = dao.insert(action.toEntity())
+            periodDao.insert(
+                ActionPeriod(
+                    activityId = id,
+                    from = action.createdAt,
+                    to = null
+                ).toEntity()
+            )
+        }
     }
 
     /**
      * Обновляет существующую доменную модель [Action] в базе данных.
      *
      * Необходимое преобразование [Action] в [ActionEntity] выполняется
-     * с помощью маппера.
+     * с помощью маппера. Статусом архива этот метод не управляет.
      *
      * @param action Доменная модель [Action] для обновления.
      */
     override suspend fun update(action: Action) {
+        // Колонку isActive здесь не трогаем: статусом архива управляют только
+        // archive/unarchive, а форма сохраняет активность с тем isActive,
+        // который прочитала. Иначе достаточно было бы «сохранить» архивную
+        // активность, чтобы её колонка-зеркало разошлась с периодами.
         dao.update(action.toEntity())
+    }
+
+    /**
+     * Уход в архив: закрывает открытый период «сейчас».
+     *
+     * Записи не трогаются — это и есть смысл архива вместо удаления.
+     *
+     * @param id ID активности.
+     */
+    override suspend fun archive(id: Long) {
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            periodDao.closeOpenPeriod(id, now)
+            dao.setActiveFlag(id, false)
+        }
+    }
+
+    /**
+     * Возврат из архива: открывает новый период «сейчас».
+     *
+     * Если открытый период уже есть, второй не создаётся: пересекающиеся
+     * периоды сломали бы подсчёт «дней без».
+     *
+     * @param id ID активности.
+     */
+    override suspend fun unarchive(id: Long) {
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            if (periodDao.getOpenPeriod(id) == null) {
+                periodDao.insert(
+                    ActionPeriod(
+                        activityId = id,
+                        from = now,
+                        to = null
+                    ).toEntity()
+                )
+            }
+            dao.setActiveFlag(id, true)
+        }
     }
 
     /**
      * Удаляет активность из базы данных по ее ID.
      *
-     * Операция делегируется непосредственно [ActionDao].
+     * Разрешено только для активности **без записей**. Иначе история потеряла бы
+     * справочник: записи остались бы без названия, единицы и возможности вернуть
+     * активность. В этом случае возвращается [DeleteResult.Blocked] с количеством
+     * записей — экран предложит архив.
+     *
+     * Периоды удаляются вместе с активностью, чтобы не оставалось сирот.
      *
      * @param id ID активности для удаления.
      */
-    override suspend fun delete(id: Long) {
-        dao.delete(id)
+    override suspend fun delete(id: Long): DeleteResult {
+        return database.withTransaction {
+            val recordsCount = recordDao.countForActivity(id)
+            if (recordsCount > 0) {
+                DeleteResult.Blocked(DeleteBlockedReason(recordsCount = recordsCount))
+            } else {
+                periodDao.deleteForActivity(id)
+                dao.delete(id)
+                DeleteResult.Deleted
+            }
+        }
     }
 
-
-    override suspend fun getAllActionsSync(): List<Action> =
-        dao.getAllActionsSync().map { it.toDomain() }
+    override suspend fun getAllActionsSync(): List<Action> {
+        // Синхронный экспорт: статус архива берём по таблице периодов.
+        val openPeriodActivityIds = periodDao.getAllSync()
+            .filter { it.to == null }
+            .map { it.activityId }
+            .toSet()
+        return dao.getAllActionsSync().map { entity ->
+            entity.toDomain().copy(isActive = entity.id in openPeriodActivityIds)
+        }
+    }
 }

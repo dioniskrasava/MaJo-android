@@ -3,11 +3,12 @@ package app.majo.ui.screens.add_action
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import app.majo.domain.repository.ActionRepository
+import app.majo.domain.repository.RecordRepository
 
 /**
  * Фабрика (Factory) для создания экземпляров [AddActionViewModel].
  *
- * Этот класс является реализацией паттерна **Фабрика** и необходим для **внедрения зависимостей (DI)**
+ * Этот класс является реализацией паттерна **Фабрика** и необходим для **внедрения зависимостей (Dependency Injection)**
  * в [AddActionViewModel], которая требует [ActionRepository] в качестве аргумента конструктора.
  *
  * Поскольку Android Framework не может самостоятельно создать ViewModel, требующую параметров
@@ -15,9 +16,12 @@ import app.majo.domain.repository.ActionRepository
  * и передачи ему репозитория.
  *
  * @property repository Реализация контракта [ActionRepository], который будет внедрен в ViewModel.
+ * @property recordRepository Нужен ViewModel, чтобы посчитать записи перед удалением:
+ * непустую активность удалять нельзя, только в архив (шаг 5).
  */
 class AddActionViewModelFactory(
-    private val repository: ActionRepository
+    private val repository: ActionRepository,
+    private val recordRepository: RecordRepository
 ) : ViewModelProvider.Factory {
 
     /**
@@ -33,6 +37,6 @@ class AddActionViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         // Здесь обычно присутствует проверка if (modelClass.isAssignableFrom(AddActionViewModel::class.java))
         // Если проверка пройдена, создаем и возвращаем экземпляр.
-        return AddActionViewModel(repository) as T
+        return AddActionViewModel(repository, recordRepository) as T
     }
 }

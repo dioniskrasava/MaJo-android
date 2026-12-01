@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -52,6 +54,8 @@ import java.util.Date
 import java.util.Locale
 import app.majo.R
 import app.majo.domain.model.action.ActionNature
+import app.majo.domain.model.action.isArchivedMarkerNeeded
+import app.majo.domain.model.action.isSelectableForRecord
 import app.majo.domain.model.action.ActionType
 
 
@@ -69,6 +73,7 @@ fun AddRecordScreen(
     val timestamp by viewModel.timestamp.collectAsState()
     val isEditMode by viewModel.isEditMode.collectAsState()
     val showNumberInput by viewModel.showNumberInput.collectAsState()
+    val showArchived by viewModel.showArchived.collectAsState()
 
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -109,10 +114,15 @@ fun AddRecordScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // 1. Выбор Активности
+            // 1. Выбор Активности.
+            // Архивные по умолчанию скрыты, но их можно показать переключателем
+            // в самом меню: запись за прошлую дату в архивную активность разрешена
+            // (решение №21), просто она не должна попадаться под руку каждый раз.
             ActivityDropdown(
                 activities = activities,
                 selectedAction = selectedAction,
+                showArchived = showArchived,
+                onShowArchivedChange = viewModel::setShowArchived,
                 onSelectAction = viewModel::selectAction
             )
 
@@ -314,15 +324,38 @@ fun AddRecordScreen(
     }
 }
 
-// Компонент для выпадающего списка Активностей
+/**
+ * Выпадающий список активностей для новой записи.
+ *
+ * Архивные активности скрыты по умолчанию: они не в матрице и в обычном выборе
+ * не нужны. Но записать что-то задним числом в архивную активность можно
+ * (решение №21), поэтому в самом меню есть переключатель «Показать архивные» —
+ * без него такая запись была бы недоступна из UI.
+ *
+ * Выбранная архивная активность в поле показывается с пометкой «в архиве»:
+ * иначе непонятно, почему её нет в списке.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityDropdown(
     activities: List<Action>,
     selectedAction: Action?,
+    showArchived: Boolean,
+    onShowArchivedChange: (Boolean) -> Unit,
     onSelectAction: (Action) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+
+    val visibleActivities = remember(activities, showArchived) {
+        activities.filter { it.isSelectableForRecord(showArchived) }
+    }
+
+    val fieldText = when {
+        selectedAction == null -> stringResource(R.string.select_activity)
+        selectedAction.isArchivedMarkerNeeded() ->
+            "${selectedAction.name} (${stringResource(R.string.archived_badge)})"
+        else -> selectedAction.name
+    }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -331,7 +364,7 @@ private fun ActivityDropdown(
     ) {
         OutlinedTextField(
             readOnly = true,
-            value = selectedAction?.name ?: stringResource(R.string.select_activity),
+            value = fieldText,
             onValueChange = { },
             label = { Text(stringResource(R.string.activity)) },
             trailingIcon = {
@@ -343,9 +376,36 @@ private fun ActivityDropdown(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            activities.forEach { action ->
+            // Переключатель живёт внутри меню, поэтому меню не закрывается:
+            // пользователь сначала включает архивные, потом выбирает нужную.
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.show_archived)) },
+                leadingIcon = {
+                    Checkbox(checked = showArchived, onCheckedChange = null)
+                },
+                onClick = { onShowArchivedChange(!showArchived) },
+                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+            )
+            HorizontalDivider()
+            if (visibleActivities.isEmpty()) {
                 DropdownMenuItem(
-                    text = { Text(action.name) },
+                    text = { Text(stringResource(R.string.no_selectable_activities)) },
+                    onClick = {},
+                    enabled = false,
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                )
+            }
+            visibleActivities.forEach { action ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (action.isArchivedMarkerNeeded()) {
+                                "${action.name} (${stringResource(R.string.archived_badge)})"
+                            } else {
+                                action.name
+                            }
+                        )
+                    },
                     onClick = {
                         onSelectAction(action)
                         expanded = false

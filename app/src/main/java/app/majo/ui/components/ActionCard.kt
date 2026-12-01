@@ -81,6 +81,17 @@ fun ActionCard(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier.alignByBaseline()
                     )
+                    // Архивная активность помечается в списке отдельно: иначе она
+                    // выглядит как обычная, а её нет в матрице и выборе записи.
+                    if (action.isArchivedMarkerNeeded()) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.archived_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                    }
                     Spacer(modifier = Modifier.width(7.dp))
                     Text(
                         text = "${action.type.toLocalizedString()} • ${action.unit.toLocalizedString()}",

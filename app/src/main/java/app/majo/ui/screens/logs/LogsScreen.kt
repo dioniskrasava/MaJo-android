@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.majo.R
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.isArchivedMarkerNeeded
 import app.majo.domain.model.record.ActionRecord
 import app.majo.ui.common.SimpleTopAppBar
 import app.majo.ui.components.NatureFilterRow
@@ -151,10 +152,23 @@ fun LogsItem(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = action?.name ?: stringResource(R.string.deleted_activity),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = action?.name ?: stringResource(R.string.deleted_activity),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    // Архивная активность видна в логах с пометкой: её история
+                    // не исчезает, но пользователь должен понимать, почему её
+                    // больше нет в матрице и выборе записи.
+                    if (action != null && action.isArchivedMarkerNeeded()) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.archived_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
                 Text(
                     text = timeFormatter.format(Date(record.timestamp)),
                     style = MaterialTheme.typography.bodySmall,
