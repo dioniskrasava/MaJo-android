@@ -79,6 +79,9 @@ class AddActionViewModel(
             is AddActionEvent.OnCategoryChange ->
                 state.update { it.copy(category = event.category) }
 
+            is AddActionEvent.OnNatureChange ->
+                state.update { it.copy(nature = event.nature) }
+
             is AddActionEvent.OnPointsChange ->
                 state.update { it.copy(pointsPerUnit = event.points, error = null) } // Сбрасываем ошибку
 
@@ -126,6 +129,7 @@ class AddActionViewModel(
                 unit = s.unit,
                 pointsPerUnit = points,
                 category = s.category,
+                nature = s.nature,
                 color = s.color
             )
 
@@ -162,6 +166,7 @@ class AddActionViewModel(
                         // Конвертируем обратно в String для поля ввода
                         pointsPerUnit = it.pointsPerUnit.toString(),
                         category = it.category,
+                        nature = it.nature,
 
                         // ОБНОВЛЯЕМ availableUnits здесь
                         availableUnits = availableUnitsForLoadedAction, // <-- ИЗМЕНЕНИЕ
@@ -192,14 +197,25 @@ class AddActionViewModel(
         viewModelScope.launch {
             state.update { it.copy(isSaving = true) }
 
-            val updated = Action(
-                // Передаем существующий ID для обновления
-                id = s.editId,
+            // Берём существующую активность и меняем только поля формы:
+            // ticker, createdAt, isActive, sortOrder, isDaily и dailyMinValue
+            // формой не редактируются, поэтому собирать Action «с нуля» нельзя —
+            // иначе они молча сбросятся (см. docs/PITFALLS_AND_TECH_DEBT.md).
+            val existing = repository.getActionById(s.editId)
+            if (existing == null) {
+                state.update {
+                    it.copy(isSaving = false, error = "Активность не найдена")
+                }
+                return@launch
+            }
+
+            val updated = existing.copy(
                 name = s.name.trim(),
                 type = s.type,
                 unit = s.unit,
                 pointsPerUnit = points,
                 category = s.category,
+                nature = s.nature,
                 color = s.color
             )
 

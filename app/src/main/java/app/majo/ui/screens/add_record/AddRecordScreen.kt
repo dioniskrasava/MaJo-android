@@ -51,6 +51,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import app.majo.R
+import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 
 
@@ -67,6 +68,7 @@ fun AddRecordScreen(
 
     val timestamp by viewModel.timestamp.collectAsState()
     val isEditMode by viewModel.isEditMode.collectAsState()
+    val showNumberInput by viewModel.showNumberInput.collectAsState()
 
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -116,15 +118,58 @@ fun AddRecordScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 2. Поле ввода Значения или бинарный ввод
-            if (selectedAction?.type == ActionType.BINARY && !viewModel.showNumberInput.collectAsState().value) {
+            // 2. Поле ввода Значения, «Случилось» у вредного или бинарный ввод.
+            // collectAsState для showNumberInput прочитан выше, на верхнем уровне:
+            // внутри условий Compose запрещает менять число/порядок подписок.
+            //
+            // «Случилось» — это быстрый ввод новой записи. В режиме редактирования
+            // показываем обычное поле: там пользователь меняет уже записанное значение,
+            // и подмена его на «1 событие» потеряла бы данные.
+            if (selectedAction?.nature == ActionNature.HARMFUL && !isEditMode) {
+                // Вредная привычка: кнопки «Да/Нет» нет, есть «Случилось» (решение №18).
+                // Для не-BINARY типов («количество» и т. п.) — ещё поле «Сколько»;
+                // пустое поле означает одно событие (значение 1.0).
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (selectedAction?.type != ActionType.BINARY) {
+                        NumberInput(
+                            value = recordValue,
+                            // Количество вредных событий не бывает отрицательным:
+                            // знак ставит калькулятор по природе, а не пользователь.
+                            onValueChange = { newValue ->
+                                if (!newValue.startsWith("-")) viewModel.updateRecordValue(newValue)
+                            },
+                            label = stringResource(R.string.how_many),
+                            keyboardType = KeyboardType.Number
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    Text(
+                        text = stringResource(R.string.select_value),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Button(
+                        onClick = { viewModel.markHappened(onSuccess = onNavigateBack) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF44336)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.happened), color = Color.White)
+                    }
+                }
+            } else if (selectedAction?.type == ActionType.BINARY &&
+                selectedAction?.nature != ActionNature.HARMFUL &&
+                !showNumberInput
+            ) {
                 // Бинарный выбор
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Выберите значение",
+                        text = stringResource(R.string.select_value),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
@@ -137,21 +182,21 @@ fun AddRecordScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Да", color = Color.White)
+                            Text(stringResource(R.string.yes), color = Color.White)
                         }
                         Button(
                             onClick = { viewModel.setBinaryValue(-1.0) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF44336)),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Нет", color = Color.White)
+                            Text(stringResource(R.string.no), color = Color.White)
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(
                         onClick = { viewModel.enableNumberInput() }
                     ) {
-                        Text("Стандартный ввод")
+                        Text(stringResource(R.string.standard_input))
                     }
                 }
             } else {

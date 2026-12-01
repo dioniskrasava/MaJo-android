@@ -1,6 +1,7 @@
 package app.majo.ui.screens.add_action
 
 import app.majo.domain.model.action.ActionCategory
+import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
 import app.majo.domain.model.ActionTypeUnitMapper
@@ -18,6 +19,8 @@ import app.majo.domain.model.action.ActionColors
  * @property pointsPerUnit Значение очков за единицу, хранится как [String]
  * для упрощения обработки ввода пользователя и валидации (преобразование в Double).
  * @property category Текущая выбранная категория [ActionCategory].
+ * @property nature Текущая выбранная природа активности [ActionNature]: полезная,
+ * нейтральная или вредная. У вредной очки уходят в минус автоматически.
  * @property isSaving Флаг, указывающий, выполняется ли в данный момент асинхронная операция сохранения.
  * Используется для блокировки кнопки "Сохранить".
  * @property isSaved Флаг-сигнал об успешном сохранении. Используется для одноразовой навигации.
@@ -32,6 +35,7 @@ data class AddActionState(
     val unit: UnitType = UnitType.REPETITION,
     val pointsPerUnit: String = "1",
     val category: ActionCategory = ActionCategory.OTHER,
+    val nature: ActionNature = ActionNature.NEUTRAL,
     // НОВОЕ ПОЛЕ: Список доступных UnitType
     val availableUnits: List<UnitType> = ActionTypeUnitMapper.getValidUnitsForActionType(ActionType.COUNT), // <-- Инициализация
     val isSaving: Boolean = false,

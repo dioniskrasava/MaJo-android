@@ -29,6 +29,14 @@
     <string name="save_record">Сохранить запись</string>
     <string name="update_record">Обновить запись</string>
     <string name="delete_record">Удалить запись</string>
+    <string name="happened">Случилось</string>
+    <string name="how_many">Сколько</string>
+    <string name="select_value">Выберите значение</string>
+    <string name="select_value_for_date">Выберите значение для %s</string>
+    <string name="standard_input">Стандартный ввод</string>
+    <string name="yes">Да</string>
+    <string name="no">Нет</string>
+    <string name="cancel">Отмена</string>
 
     <!-- Экран активностей -->
     <string name="activity_types">Типы активностей</string>
@@ -65,6 +73,12 @@
     <string name="action_type_time">Время</string>
     <string name="action_type_count">Количество</string>
     <string name="action_type_binary">Да/Нет</string>
+
+    <!-- ActionNature -->
+    <string name="nature">Природа</string>
+    <string name="action_nature_useful">Полезная</string>
+    <string name="action_nature_neutral">Нейтральная</string>
+    <string name="action_nature_harmful">Вредная</string>
 
     <!-- ActionCategory -->
     <string name="action_category_fitness">Фитнес</string>

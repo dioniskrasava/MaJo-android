@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,9 +26,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.majo.R
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
+import app.majo.domain.service.HappenedValue
 import app.majo.ui.common.SimpleTopAppBar
 import app.majo.ui.screens.settings.MatrixPeriodType
 import java.text.SimpleDateFormat
@@ -248,7 +252,12 @@ fun HorizontalMatrixContent(
                             .clip(RoundedCornerShape(4.dp))
                             .background(color)
                             .clickable {
-                                if (action.type == ActionType.BINARY && recordId == null) {
+                                // Быстрый ввод: бинарные и вредные активности отмечаются
+                                // прямо в матрице («Да/Нет» или «Случилось»), остальные
+                                // уходят на экран записи, где нужен объём (время, км).
+                                if (recordId == null &&
+                                    (action.type == ActionType.BINARY || action.nature == ActionNature.HARMFUL)
+                                ) {
                                     onBinaryAction(action.id, dayStart)
                                 } else {
                                     onSquareClick(recordId, action.id, dayStart)
@@ -261,7 +270,10 @@ fun HorizontalMatrixContent(
     }
 }
 
-// Бинарная запись (диалог)
+// Бинарная запись (диалог).
+//
+// Для вредной активности «Да/Нет» не показываем: там есть только «Случилось»
+// (решение №18), а для типа COUNT — поле «Сколько». Пустое поле = одно событие (1.0).
 @Composable
 fun BinaryRecordDialog(
     action: Action,
@@ -270,6 +282,9 @@ fun BinaryRecordDialog(
     onConfirm: (Double) -> Unit,
     onStandardInput: () -> Unit
 ) {
+    val isHarmful = action.nature == ActionNature.HARMFUL
+    var happenedCount by remember(action.id) { mutableStateOf("") }
+
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
@@ -290,44 +305,76 @@ fun BinaryRecordDialog(
                 )
                 // Текст
                 Text(
-                    text = "Выберите значение для ${formatDate(dayStart)}",
+                    text = stringResource(R.string.select_value_for_date, formatDate(dayStart)),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                // Первая строка: Да / Нет
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Button(
-                        onClick = { onConfirm(1.0) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Да", color = Color.White)
+
+                if (isHarmful) {
+                    // Вредная привычка: «Случилось» (+ «Сколько» для COUNT).
+                    if (action.type != ActionType.BINARY) {
+                        OutlinedTextField(
+                            value = happenedCount,
+                            onValueChange = { newValue ->
+                                // Только неотрицательные числа: «-2 сигареты» не бывает.
+                                if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
+                                    happenedCount = newValue
+                                }
+                            },
+                            label = { Text(stringResource(R.string.how_many)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                     Button(
-                        onClick = { onConfirm(-1.0) },
+                        onClick = {
+                            // Пустое поле «Сколько» = одно событие; правило общее
+                            // с экраном записи (HappenedValue).
+                            val amount = HappenedValue.parse(happenedCount) ?: HappenedValue.ONE_EVENT
+                            onConfirm(amount)
+                        },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF44336)),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Нет", color = Color.White)
+                        Text(stringResource(R.string.happened), color = Color.White)
+                    }
+                } else {
+                    // Первая строка: Да / Нет
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Button(
+                            onClick = { onConfirm(1.0) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.yes), color = Color.White)
+                        }
+                        Button(
+                            onClick = { onConfirm(-1.0) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF44336)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.no), color = Color.White)
+                        }
                     }
                 }
+
                 // Вторая строка: Отмена (серая кнопка)
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.cancel))
                 }
                 // Третья строка: Стандартный ввод
                 TextButton(
                     onClick = onStandardInput,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Стандартный ввод")
+                    Text(stringResource(R.string.standard_input))
                 }
             }
         }

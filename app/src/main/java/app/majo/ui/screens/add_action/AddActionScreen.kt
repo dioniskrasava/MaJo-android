@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.majo.domain.model.action.ActionCategory
+import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
 import app.majo.ui.common.SimpleTopAppBar
@@ -139,6 +140,19 @@ fun AddActivityScreen(
                 items = ActionCategory.values().toList(),
                 getDisplayText = { it.toLocalizedString() },
                 onSelect = { viewModel.onEvent(AddActionEvent.OnCategoryChange(it)) }
+            )
+
+            Spacer(Modifier.height(HEIGHT_SPACER.dp))
+
+            // Природа активности: полезная / нейтральная / вредная.
+            // У вредной очки автоматически уходят в минус, а на экране записи
+            // вместо «Да/Нет» появляется кнопка «Случилось».
+            DropdownField(
+                label = stringResource(R.string.nature),
+                current = state.nature,
+                items = ActionNature.values().toList(),
+                getDisplayText = { it.toLocalizedString() },
+                onSelect = { viewModel.onEvent(AddActionEvent.OnNatureChange(it)) }
             )
 
             Spacer(Modifier.height(HEIGHT_SPACER.dp))

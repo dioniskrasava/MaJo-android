@@ -1,6 +1,7 @@
 package app.majo.ui.screens.add_action
 
 import app.majo.domain.model.action.ActionCategory
+import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
 
@@ -36,6 +37,14 @@ sealed interface AddActionEvent {
      * @property category Новая категория [ActionCategory].
      */
     data class OnCategoryChange(val category: ActionCategory) : AddActionEvent
+
+    /**
+     * Событие, инициируемое при выборе природы активности: полезная, нейтральная
+     * или вредная. От природы зависит знак очков (у вредной он отрицательный)
+     * и то, как запись вводится на экране записи.
+     * @property nature Новая природа активности [ActionNature].
+     */
+    data class OnNatureChange(val nature: ActionNature) : AddActionEvent
 
     /**
      * Событие, инициируемое при изменении значения очков за единицу.

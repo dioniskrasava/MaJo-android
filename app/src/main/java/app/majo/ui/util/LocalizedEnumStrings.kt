@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.majo.R
 import app.majo.domain.model.action.ActionCategory
+import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
 
@@ -13,6 +14,13 @@ fun ActionType.toLocalizedString(): String = when (this) {
     ActionType.TIME     -> stringResource(R.string.action_type_time)
     ActionType.COUNT    -> stringResource(R.string.action_type_count)
     ActionType.BINARY   -> stringResource(R.string.action_type_binary)
+}
+
+@Composable
+fun ActionNature.toLocalizedString(): String = when (this) {
+    ActionNature.USEFUL  -> stringResource(R.string.action_nature_useful)
+    ActionNature.NEUTRAL -> stringResource(R.string.action_nature_neutral)
+    ActionNature.HARMFUL -> stringResource(R.string.action_nature_harmful)
 }
 
 @Composable

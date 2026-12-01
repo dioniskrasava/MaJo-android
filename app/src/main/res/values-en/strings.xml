@@ -24,6 +24,14 @@
     <string name="save_record">Save record</string>
     <string name="update_record">Update record</string>
     <string name="delete_record">Delete record</string>
+    <string name="happened">Happened</string>
+    <string name="how_many">How many</string>
+    <string name="select_value">Choose a value</string>
+    <string name="select_value_for_date">Choose a value for %s</string>
+    <string name="standard_input">Standard input</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="cancel">Cancel</string>
     <string name="activity_types">Activity types</string>
     <string name="add_activity">Add new activity type</string>
     <string name="points_per_unit">Points per unit: %s</string>
@@ -50,6 +58,12 @@
     <string name="action_type_time">Time</string>
     <string name="action_type_count">Count</string>
     <string name="action_type_binary">Binary</string>
+
+    <!-- ActionNature -->
+    <string name="nature">Nature</string>
+    <string name="action_nature_useful">Useful</string>
+    <string name="action_nature_neutral">Neutral</string>
+    <string name="action_nature_harmful">Harmful</string>
 
     <!-- ActionCategory -->
     <string name="action_category_fitness">Fitness</string>

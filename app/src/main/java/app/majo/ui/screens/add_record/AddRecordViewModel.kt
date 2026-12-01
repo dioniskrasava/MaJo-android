@@ -3,10 +3,12 @@ package app.majo.ui.screens.add_record
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.record.ActionRecord
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
+import app.majo.domain.service.HappenedValue
 import app.majo.domain.service.PointsCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -107,6 +109,11 @@ class AddRecordViewModel(
         _showNumberInput.value = (action.type != ActionType.BINARY)
         if (action.type == ActionType.BINARY) {
             _recordValue.value = ""   // очищаем значение
+        } else if (action.nature == ActionNature.HARMFUL) {
+            // У вредной привычки значение — это количество событий. Старое число
+            // от другой активности («45 минут») здесь означало бы «45 сигарет»,
+            // поэтому очищаем: пустое поле = одно событие.
+            _recordValue.value = ""
         }
         calculatePoints()
     }
@@ -222,6 +229,25 @@ class AddRecordViewModel(
     fun setBinaryValue(value: Double) {
         _recordValue.value = value.toString()
         calculatePoints()
+    }
+
+    /**
+     * Фиксирует вредную привычку: «Случилось».
+     *
+     * Вредное событие записывается обычным положительным значением — знак минуса
+     * ставит [PointsCalculator] по природе активности (решение №16). Поэтому
+     * здесь не бывает «Нет»: либо событие было, либо кнопку не нажимают.
+     *
+     * Значение разбирает [HappenedValue]: пустое поле = одно событие,
+     * неположительное или нечисловое — сохранять нечего.
+     */
+    fun markHappened(onSuccess: () -> Unit) {
+        if (_selectedAction.value == null) return
+        val value = HappenedValue.parse(_recordValue.value) ?: return
+
+        _recordValue.value = value.toString()
+        calculatePoints()
+        saveRecord(onSuccess)
     }
 
     // Добавим метод для переключения в режим ручного ввода
