@@ -1,7 +1,9 @@
 package app.majo.di
 
+import app.majo.data.repository.ActionPeriodRepositoryImpl
 import app.majo.data.repository.ActionRepositoryImpl
 import app.majo.data.repository.RecordRepositoryImpl
+import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
 import dagger.Binds
@@ -21,4 +23,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindRecordRepository(impl: RecordRepositoryImpl): RecordRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindActionPeriodRepository(impl: ActionPeriodRepositoryImpl): ActionPeriodRepository
 }

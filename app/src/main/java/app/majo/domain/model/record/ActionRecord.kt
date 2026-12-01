@@ -1,5 +1,7 @@
 package app.majo.domain.model.record
 
+import app.majo.domain.model.action.ActionNature
+import app.majo.domain.model.action.UnitType
 import kotlinx.serialization.Serializable
 
 /**
@@ -24,6 +26,12 @@ import kotlinx.serialization.Serializable
  * @property timestamp Временная метка (в миллисекундах), когда запись была создана или завершена.
  * @property totalPoints Общее количество очков, полученных за это выполнение.
  * Кешированное (предварительно рассчитанное) значение.
+ * @property actionName Снимок названия активности на момент записи. Нужен, чтобы
+ * переименование активности не переписывало историю, а удалённая активность
+ * оставалась читаемой в журнале.
+ * @property actionUnit Снимок единицы измерения на момент записи.
+ * @property nature Снимок природы активности на момент записи.
+ * @property pointsPerUnit Снимок очков за единицу на момент записи.
  */
 @Serializable
 data class ActionRecord(
@@ -31,5 +39,9 @@ data class ActionRecord(
     val activityId: Long,
     val value: Double,
     val timestamp: Long,
-    val totalPoints: Double
+    val totalPoints: Double,
+    val actionName: String = "",
+    val actionUnit: UnitType = UnitType.NONE,
+    val nature: ActionNature = ActionNature.NEUTRAL,
+    val pointsPerUnit: Double = 0.0
 )

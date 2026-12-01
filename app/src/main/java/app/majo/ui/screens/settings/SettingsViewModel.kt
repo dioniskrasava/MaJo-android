@@ -3,6 +3,7 @@ package app.majo.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.majo.data.local.datastore.SettingsDataStore
+import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.domain.service.ExportService
@@ -48,7 +49,8 @@ sealed class SettingsEvent {
 class SettingsViewModel(
     private val dataStore: SettingsDataStore,
     private val actionRepository: ActionRepository,
-    private val recordRepository: RecordRepository
+    private val recordRepository: RecordRepository,
+    private val actionPeriodRepository: ActionPeriodRepository
 ) : ViewModel() {
 
     // Внутренний, изменяемый источник состояния (MutableStateFlow)
@@ -156,8 +158,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             val actions = actionRepository.getAllActionsSync()
             val records = recordRepository.getAllRecordsSync()
+            val periods = actionPeriodRepository.getAllSync()
             val json = withContext(Dispatchers.IO) {
-                ExportService.exportToJson(actions, records)
+                ExportService.exportToJson(actions, records, periods)
             }
             withContext(Dispatchers.Main) {
                 onResult(json)

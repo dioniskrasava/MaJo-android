@@ -26,4 +26,7 @@ object DatabaseModule {
 
     @Provides
     fun provideRecordDao(database: AppDatabase) = database.recordDao()
+
+    @Provides
+    fun provideActionPeriodDao(database: AppDatabase) = database.actionPeriodDao()
 }

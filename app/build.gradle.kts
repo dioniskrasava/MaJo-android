@@ -63,6 +63,9 @@ dependencies {
     }
     implementation(libs.androidx.compose.foundation.layout)
     testImplementation(libs.junit)
+    // Настоящая SQLite на JVM для теста миграции: на эмуляторе тест не запустить
+    // (/dev/kvm в этой среде нет), а bundled-драйвер даёт ту же SQLite, что на устройстве.
+    testImplementation(libs.androidx.sqlite.bundled.jvm)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -97,6 +100,10 @@ dependencies {
 kapt {
     correctErrorTypes = true
     useBuildCache = true
+    arguments {
+        // Экспорт схем Room: app/schemas/<FQN БД>/<version>.json — база для тестов миграций.
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
 }
 
 configurations.all {

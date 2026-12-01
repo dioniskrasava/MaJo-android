@@ -1,5 +1,6 @@
 package app.majo.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -17,6 +18,10 @@ import androidx.room.PrimaryKey
  * @property category Категория активности, хранится как строка (Enum.name).
  * @property isActive Флаг, указывающий на доступность активности для использования.
  * @property createdAt Временная метка (timestamp) создания записи в миллисекундах.
+ * @property nature Природа активности, хранится как строка (Enum.name): USEFUL, NEUTRAL, HARMFUL.
+ * @property sortOrder Порядок в ручной сортировке; меньше — выше.
+ * @property isDaily Признак ежедневной активности.
+ * @property dailyMinValue Минимальное значение для ежедневной активности; null — не задан.
  */
 
 @Entity(tableName = "actions")
@@ -39,5 +44,15 @@ data class ActionEntity(
     val isActive: Boolean,     // Активна ли в списке
     val createdAt: Long,        // Когда была создана
     val color: String = "Purple", // Цвет
-    val ticker: String = ""
+    val ticker: String = "",
+    // Природа активности строкой, как и остальные enum'ы (см. маппер).
+    // DEFAULT 'NEUTRAL' обязателен: старые строки получают значение при миграции 4 → 5.
+    @ColumnInfo(defaultValue = "NEUTRAL")
+    val nature: String = "NEUTRAL",
+    @ColumnInfo(defaultValue = "0")
+    val sortOrder: Int = 0,
+    @ColumnInfo(defaultValue = "0")
+    val isDaily: Boolean = false,
+    // Nullable: у обычных активностей минимума нет.
+    val dailyMinValue: Double? = null
 )

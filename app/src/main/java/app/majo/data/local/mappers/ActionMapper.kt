@@ -1,25 +1,27 @@
 package app.majo.data.local.mappers
 
 import app.majo.data.local.ActionEntity
+import app.majo.data.local.ActionPeriodEntity
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.action.ActionCategory
+import app.majo.domain.model.action.ActionNature
+import app.majo.domain.model.action.ActionPeriod
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
 
 /**
  * Файл содержит функции-расширения (Mappers) для преобразования
- * между сущностями базы данных [ActionEntity] и доменными моделями [Action].
+ * между сущностями базы данных и доменными моделями.
  *
  * Mappers обеспечивают изоляцию слоя данных от слоя бизнес-логики (Domain Layer),
- * гарантируя, что изменения в схеме базы данных (ActionEntity)
- * не повлияют на основную логику приложения (Action).
+ * гарантируя, что изменения в схеме базы данных не повлияют на основную логику приложения.
+ */
 
-
-
+/**
  * Преобразует сущность базы данных [ActionEntity] в доменную модель [Action].
  *
- * Используется Репозиторием для извлечения данных из Room и их предоставления
- * слою бизнес-логики в виде, удобном для работы.
+ * Enum-поля читаются через `valueOf`, поэтому в базе не должно быть неизвестных
+ * строк — за это отвечают дефолты колонок и миграции.
  *
  * @return Соответствующая доменная модель [Action], готовая к использованию в бизнес-логике.
  */
@@ -34,13 +36,15 @@ fun ActionEntity.toDomain(): Action = Action(
     isActive = isActive,
     createdAt = createdAt,
     color = color,
-    ticker = ticker
+    ticker = ticker,
+    nature = ActionNature.valueOf(nature),
+    sortOrder = sortOrder,
+    isDaily = isDaily,
+    dailyMinValue = dailyMinValue
 )
 
 /**
  * Преобразует доменную модель [Action] в сущность базы данных [ActionEntity].
- *
- * Используется Репозиторием для подготовки данных к сохранению или обновлению в Room.
  *
  * @return Соответствующая сущность базы данных [ActionEntity], готовая к записи.
  */
@@ -55,5 +59,29 @@ fun Action.toEntity(): ActionEntity = ActionEntity(
     isActive = isActive,
     createdAt = createdAt,
     color = color,
-    ticker = ticker
+    ticker = ticker,
+    nature = nature.name,
+    sortOrder = sortOrder,
+    isDaily = isDaily,
+    dailyMinValue = dailyMinValue
+)
+
+/**
+ * Преобразует сущность периода [ActionPeriodEntity] в доменную модель [ActionPeriod].
+ */
+fun ActionPeriodEntity.toDomain(): ActionPeriod = ActionPeriod(
+    id = id,
+    activityId = activityId,
+    from = from,
+    to = to
+)
+
+/**
+ * Преобразует доменную модель [ActionPeriod] в сущность [ActionPeriodEntity].
+ */
+fun ActionPeriod.toEntity(): ActionPeriodEntity = ActionPeriodEntity(
+    id = id,
+    activityId = activityId,
+    from = from,
+    to = to
 )

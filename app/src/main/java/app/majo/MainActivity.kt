@@ -22,6 +22,7 @@ import app.majo.ui.screens.settings.SettingsViewModel
 import app.majo.ui.screens.settings.SettingsViewModelFactory
 import app.majo.ui.theme.MaJoTheme
 import app.majo.data.local.datastore.SettingsDataStore
+import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.ui.shared.SharedRecordsViewModel
@@ -50,6 +51,9 @@ class MainActivity : ComponentActivity() {
     lateinit var recordRepository: RecordRepository
 
     @Inject
+    lateinit var actionPeriodRepository: ActionPeriodRepository
+
+    @Inject
     lateinit var settingsDataStore: SettingsDataStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +75,12 @@ class MainActivity : ComponentActivity() {
         setContent {
 
             if (isReady) {
-                val settingsFactory = SettingsViewModelFactory(settingsDataStore, actionRepository, recordRepository)
+                val settingsFactory = SettingsViewModelFactory(
+                    settingsDataStore,
+                    actionRepository,
+                    recordRepository,
+                    actionPeriodRepository
+                )
                 val settingsViewModel: SettingsViewModel = viewModel(factory = settingsFactory)
 
                 val sharedRecordsViewModel: SharedRecordsViewModel = viewModel()

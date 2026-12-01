@@ -28,6 +28,11 @@ import kotlinx.serialization.Serializable
  * @property category Категория активности. Значение по умолчанию: [ActionCategory.OTHER].
  * @property isActive Флаг доступности. Значение по умолчанию: true.
  * @property createdAt Временная метка создания активности в миллисекундах. Значение по умолчанию: текущее время.
+ * @property nature Природа активности: полезная, нейтральная или вредная. Значение по умолчанию: [ActionNature.NEUTRAL].
+ * @property sortOrder Порядок в ручной сортировке. Меньше — выше в списке. Значение по умолчанию: 0.
+ * @property isDaily Признак «ежедневная активность»: участвует в блоке «обязательное на сегодня».
+ * @property dailyMinValue Минимальное значение для ежедневной активности; при записи меньше него
+ * состояние считается «частично». Для [ActionType.BINARY] не используется (null).
  */
 @Serializable
 data class Action(
@@ -40,5 +45,9 @@ data class Action(
     val isActive: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
     val color: String = "Purple",
-    val ticker: String = ""
+    val ticker: String = "",
+    val nature: ActionNature = ActionNature.NEUTRAL,
+    val sortOrder: Int = 0,
+    val isDaily: Boolean = false,
+    val dailyMinValue: Double? = null
 )
