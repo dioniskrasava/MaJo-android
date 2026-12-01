@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.majo.domain.repository.ActionRepository
+import app.majo.domain.service.PointsCalculator
 import app.majo.domain.repository.RecordRepository
 import app.majo.findActivity
 import app.majo.ui.screens.action_list.ActionListScreen
@@ -103,13 +104,17 @@ fun MainScreen(
         scope.launch {
             val action = actionRepository.getActionById(actionId)
             if (action != null) {
-                val totalPoints = value * action.pointsPerUnit
+                // Очки и снимок — по общим правилам, тем же, что и на экране записи.
                 val record = ActionRecord(
                     id = 0,
                     activityId = actionId,
                     value = value,
                     timestamp = dayStart,
-                    totalPoints = totalPoints
+                    totalPoints = PointsCalculator.calculatePoints(action, value),
+                    actionName = action.name,
+                    actionUnit = action.unit,
+                    nature = action.nature,
+                    pointsPerUnit = action.pointsPerUnit
                 )
                 recordRepository.insert(record)
             }

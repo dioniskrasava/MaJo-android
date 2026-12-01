@@ -7,6 +7,7 @@ import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.record.ActionRecord
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
+import app.majo.domain.service.PointsCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -122,9 +123,10 @@ class AddRecordViewModel(
         val action = _selectedAction.value
         val value = _recordValue.value.toDoubleOrNull() ?: 0.0
 
-        // Логика расчета очков: Value * PointsPerUnit
+        // Единый источник правил: природа (вредное в минус), «Нет» = 0, BINARY.
+        // Формулу здесь больше не дублируем — иначе предпросмотр разойдётся с сохранением.
         val points = if (action != null) {
-            value * action.pointsPerUnit
+            PointsCalculator.calculatePoints(action, value)
         } else {
             0.0
         }
@@ -166,32 +168,31 @@ class AddRecordViewModel(
         val action = _selectedAction.value ?: return // Нечего сохранять без выбранной активности
         val value = _recordValue.value.toDoubleOrNull() ?: return // Нечего сохранять без значения
 
-
+        // Запись несёт снимок полей активности: переименование активности или смена
+        // её очков/природы не должны переписывать историю (решение №12).
+        // При редактировании снимок обновляется по текущей активности: для правил
+        // это «новая» запись, а старые значения остаются в других записях.
+        val record = ActionRecord(
+            id = _editId.value ?: 0L,
+            activityId = action.id,
+            value = value,
+            timestamp = _timestamp.value,
+            totalPoints = _calculatedPoints.value,
+            actionName = action.name,
+            actionUnit = action.unit,
+            nature = action.nature,
+            pointsPerUnit = action.pointsPerUnit
+        )
 
         if (_isEditMode.value) {
-            // Редактирование
-            val updatedRecord = ActionRecord(
-                id = _editId.value ?: return,
-                activityId = action.id,
-                value = value,
-                timestamp = _timestamp.value,
-                totalPoints = _calculatedPoints.value
-            )
+            val editId = _editId.value ?: return
             viewModelScope.launch {
-                recordRepository.update(updatedRecord)
+                recordRepository.update(record.copy(id = editId))
                 onSuccess()
             }
         } else {
-            // Новая запись
-            val newRecord = ActionRecord(
-                id = 0,
-                activityId = action.id,
-                value = value,
-                timestamp = _timestamp.value,
-                totalPoints = _calculatedPoints.value
-            )
             viewModelScope.launch {
-                recordRepository.insert(newRecord)
+                recordRepository.insert(record)
                 onSuccess()
             }
         }
