@@ -1,5 +1,7 @@
 package app.majo.ui.screens.settings
 
+import app.majo.domain.model.action.NatureFilter
+
 /**
  * Состояние экрана настроек.
  *
@@ -13,6 +15,10 @@ package app.majo.ui.screens.settings
  * Напрямую привязан к состоянию свитча (Switch).
  * @property availableLanguages Список доступных языков, представленных в виде строк для отображения
  * в выпадающем меню.
+ * @property natureFilter Общий фильтр списков по природе активности (шаг 4). Живёт в настройках,
+ * поэтому один и тот же выбор действует в журнале, логах, матрице и списке активностей.
+ * @property matrixCellSize Размер ячейки матрицы в dp.
+ * @property matrixPeriodType Период, который показывает матрица.
  */
 data class SettingsState(
     val currentLanguageCode: String = "ru",
@@ -23,7 +29,8 @@ data class SettingsState(
     val cardAlpha: Float = 0.4f,
     val useTickersInMatrix: Boolean = false,
     val matrixCellSize: Int = 40,              // размер ячейки в dp
-    val matrixPeriodType: MatrixPeriodType = MatrixPeriodType.MONTH
+    val matrixPeriodType: MatrixPeriodType = MatrixPeriodType.MONTH,
+    val natureFilter: NatureFilter = NatureFilter.ALL
 )
 
 

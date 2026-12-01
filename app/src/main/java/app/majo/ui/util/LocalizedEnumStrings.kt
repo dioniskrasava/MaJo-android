@@ -6,6 +6,7 @@ import app.majo.R
 import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
+import app.majo.domain.model.action.NatureFilter
 import app.majo.domain.model.action.UnitType
 
 @Composable
@@ -21,6 +22,20 @@ fun ActionNature.toLocalizedString(): String = when (this) {
     ActionNature.USEFUL  -> stringResource(R.string.action_nature_useful)
     ActionNature.NEUTRAL -> stringResource(R.string.action_nature_neutral)
     ActionNature.HARMFUL -> stringResource(R.string.action_nature_harmful)
+}
+
+/**
+ * Подпись сегмента общего фильтра природы.
+ *
+ * Намеренно короче, чем [ActionNature.toLocalizedString]: «Полезное», а не «Полезная»,
+ * потому что в фильтре речь о группе активностей, и подписи должны быть одного рода.
+ */
+@Composable
+fun NatureFilter.toLocalizedString(): String = when (this) {
+    NatureFilter.ALL     -> stringResource(R.string.filter_nature_all)
+    NatureFilter.USEFUL  -> stringResource(R.string.filter_nature_useful)
+    NatureFilter.NEUTRAL -> stringResource(R.string.filter_nature_neutral)
+    NatureFilter.HARMFUL -> stringResource(R.string.filter_nature_harmful)
 }
 
 @Composable

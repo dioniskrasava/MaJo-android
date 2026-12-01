@@ -19,7 +19,10 @@ import app.majo.R
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.record.ActionRecord
 import app.majo.ui.common.SimpleTopAppBar
+import app.majo.ui.components.NatureFilterRow
+import app.majo.ui.components.emptyRecordsText
 import app.majo.ui.components.getActionIcon
+import app.majo.ui.screens.settings.SettingsEvent
 import app.majo.ui.screens.settings.SettingsViewModel
 import app.majo.ui.theme.getColorByName
 import app.majo.ui.util.toLocalizedString
@@ -39,6 +42,13 @@ fun LogsScreen(
 ) {
     val flatLogList by viewModel.flatLogList.collectAsState()
     val settingsState by settingsViewModel.state.collectAsState()
+    val natureFilter = settingsState.natureFilter
+
+    // Фильтруем записи и заново собираем заголовки дней: иначе после «Вредное»
+    // на экране остались бы даты без единой записи — выглядит как потеря данных.
+    val visibleLogList = remember(flatLogList, natureFilter) {
+        filterLogList(flatLogList, natureFilter)
+    }
 
     Scaffold(
         topBar = {
@@ -48,36 +58,43 @@ fun LogsScreen(
             )
         }
     ) { paddingValues ->
-        if (flatLogList.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(stringResource(R.string.no_records))
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentPadding = PaddingValues(16.dp)
-            ) {
-                items(flatLogList) { item ->
-                    when (item) {
-                        is LogListItem.Header -> {
-                            Text(
-                                text = item.dateText,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(vertical = 8.dp)
-                            )
-                        }
-                        is LogListItem.Item -> {
-                            LogsItem(
-                                record = item.record,
-                                action = item.action,
-                                useColors = settingsState.useActionColors,
-                                cardAlpha = settingsState.cardAlpha,
-                                onClick = { onRecordClick(item.record.id) }
-                                // dateFormatter убираем — он не используется в LogsItem
-                            )
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            NatureFilterRow(
+                selected = natureFilter,
+                onSelect = { settingsViewModel.onEvent(SettingsEvent.NatureFilterChanged(it)) }
+            )
+
+            if (visibleLogList.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(natureFilter.emptyRecordsText())
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    items(visibleLogList) { item ->
+                        when (item) {
+                            is LogListItem.Header -> {
+                                Text(
+                                    text = item.dateText,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            }
+                            is LogListItem.Item -> {
+                                LogsItem(
+                                    record = item.record,
+                                    action = item.action,
+                                    useColors = settingsState.useActionColors,
+                                    cardAlpha = settingsState.cardAlpha,
+                                    onClick = { onRecordClick(item.record.id) }
+                                    // dateFormatter убираем — он не используется в LogsItem
+                                )
+                            }
                         }
                     }
                 }

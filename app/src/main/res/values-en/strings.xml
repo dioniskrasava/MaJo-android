@@ -65,6 +65,24 @@
     <string name="action_nature_neutral">Neutral</string>
     <string name="action_nature_harmful">Harmful</string>
 
+    <!-- Общий фильтр природы (подписи сегмента) -->
+    <string name="filter_nature_all">All</string>
+    <string name="filter_nature_useful">Useful</string>
+    <string name="filter_nature_neutral">Neutral</string>
+    <string name="filter_nature_harmful">Harmful</string>
+
+    <!-- Пустые состояния при включённом фильтре (К7) -->
+    <string name="empty_activities">No activities yet</string>
+    <string name="empty_useful_activities">No useful activities</string>
+    <string name="empty_neutral_activities">No neutral activities</string>
+    <string name="empty_harmful_activities">No bad habits</string>
+    <string name="empty_useful_records">No useful records</string>
+    <string name="empty_neutral_records">No neutral records</string>
+    <string name="empty_harmful_records">No harmful records</string>
+    <string name="empty_useful_records_for_day">No useful records for this day</string>
+    <string name="empty_neutral_records_for_day">No neutral records for this day</string>
+    <string name="empty_harmful_records_for_day">No harmful records for this day</string>
+
     <!-- ActionCategory -->
     <string name="action_category_fitness">Fitness</string>
     <string name="action_category_productivity">Productivity</string>

@@ -27,6 +27,9 @@ import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
 import app.majo.R
+import app.majo.ui.components.NatureFilterRow
+import app.majo.ui.components.emptyRecordsForDayText
+import app.majo.ui.screens.settings.SettingsEvent
 import app.majo.ui.screens.settings.SettingsViewModel
 import app.majo.ui.theme.getColorByName
 import app.majo.ui.util.toLocalizedString
@@ -51,12 +54,20 @@ fun RecordListScreen(
 
     var menuExpanded by remember { mutableStateOf(false) }
 
-    // Считаем общие очки за выбранный день
+    val settingsState by settingsViewModel.state.collectAsState()
+    val natureFilter = settingsState.natureFilter
+
+    // Итог дня — ВСЕГДА по всем записям (решение №24): фильтр меняет только список.
+    // Поэтому сумма считается до фильтрации и не «прыгает» при переключении сегмента.
     val dayTotalPoints = remember(recordsMap) {
         recordsMap.keys.sumOf { it.totalPoints }
     }
 
-    val settingsState by settingsViewModel.state.collectAsState()
+    val visibleEntries = remember(recordsMap, natureFilter) {
+        recordsMap.entries
+            .filter { natureFilter.matches(it.key.nature) }
+            .toList()
+    }
 
     LaunchedEffect(Unit) {
         val sharedDate = sharedViewModel.currentDayStartMs.value
@@ -125,8 +136,14 @@ fun RecordListScreen(
             // 2. Карточка с итогом за день
             DaySummaryCard(totalPoints = dayTotalPoints)
 
-            // 3. Список записей
-            if (recordsMap.isEmpty()) {
+            // 3. Общий фильтр природы (шаг 4): один на всё приложение, выбор запоминается
+            NatureFilterRow(
+                selected = natureFilter,
+                onSelect = { settingsViewModel.onEvent(SettingsEvent.NatureFilterChanged(it)) }
+            )
+
+            // 4. Список записей
+            if (visibleEntries.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -134,7 +151,9 @@ fun RecordListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.no_records_for_day),                 //  "Нет записей за этот день"
+                        // К7: при фильтре объясняем, что записей такого вида нет;
+                        // «Все» даёт прежний текст «Нет записей за этот день».
+                        text = natureFilter.emptyRecordsForDayText(),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -146,7 +165,7 @@ fun RecordListScreen(
                         .weight(1f),
                     contentPadding = PaddingValues(bottom = 80.dp) // Отступ для FAB
                 ) {
-                    items(recordsMap.entries.toList()) { entry ->
+                    items(visibleEntries) { entry ->
                         val record = entry.key
                         val action = entry.value
                         RecordItem(

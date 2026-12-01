@@ -3,6 +3,7 @@ package app.majo.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.majo.data.local.datastore.SettingsDataStore
+import app.majo.domain.model.action.NatureFilter
 import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
@@ -36,6 +37,13 @@ sealed class SettingsEvent {
     data class MatrixCellSizeChanged(val size: Int) : SettingsEvent()
 
     data class MatrixPeriodTypeChanged(val type: MatrixPeriodType) : SettingsEvent()
+
+    /**
+     * Пользователь переключил общий фильтр природы.
+     * Один фильтр на всё приложение (решение №23), поэтому событие одно,
+     * а сегмент показывают несколько экранов.
+     */
+    data class NatureFilterChanged(val filter: NatureFilter) : SettingsEvent()
 }
 
 
@@ -127,6 +135,11 @@ class SettingsViewModel(
             }
             is SettingsEvent.MatrixPeriodTypeChanged -> {
                 viewModelScope.launch { dataStore.setMatrixPeriodType(event.type) }
+            }
+
+            is SettingsEvent.NatureFilterChanged -> {
+                // Один фильтр на всё приложение: запоминаем, экраны читают его из state.
+                viewModelScope.launch { dataStore.setNatureFilter(event.filter) }
             }
 
 

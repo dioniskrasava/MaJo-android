@@ -327,6 +327,7 @@ fun MainScreen(
                 MatrixScreen(
                     actionRepository = actionRepository,
                     recordRepository = recordRepository,
+                    settingsViewModel = settingsViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onSquareClick = { recordId, activityId, dayStart ->
                         if (recordId != null) {

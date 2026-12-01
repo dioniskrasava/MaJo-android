@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.majo.domain.model.action.NatureFilter
 import app.majo.ui.screens.settings.MatrixPeriodType
 import app.majo.ui.screens.settings.SettingsState
 import kotlinx.coroutines.flow.first
@@ -28,6 +29,13 @@ object PreferencesKeys {
     val MATRIX_CELL_SIZE = intPreferencesKey("matrix_cell_size")
     val MATRIX_PERIOD_TYPE = stringPreferencesKey("matrix_period_type")
     val AUTO_FILLED_TICKERS_DONE = booleanPreferencesKey("auto_filled_tickers_done")
+
+    /**
+     * Общий фильтр списков по природе активности (шаг 4).
+     * Хранится строкой — имя значения [NatureFilter], чтобы новые значения
+     * можно было добавить без миграции настроек.
+     */
+    val NATURE_FILTER = stringPreferencesKey("nature_filter")
 }
 
 class SettingsDataStore(private val context: Context) {
@@ -45,6 +53,11 @@ class SettingsDataStore(private val context: Context) {
                 matrixCellSize = preferences[PreferencesKeys.MATRIX_CELL_SIZE] ?: 40,
                 matrixPeriodType = MatrixPeriodType.valueOf(
                     preferences[PreferencesKeys.MATRIX_PERIOD_TYPE] ?: MatrixPeriodType.MONTH.name
+                ),
+                // Неизвестное значение (старая версия, испорченный файл) = «Все»:
+                // фильтр не должен прятать данные или ронять экран.
+                natureFilter = NatureFilter.fromStoredValue(
+                    preferences[PreferencesKeys.NATURE_FILTER]
                 )
             )
         }
@@ -105,6 +118,16 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setMatrixPeriodType(type: MatrixPeriodType) {
         context.dataStore.edit { settings ->
             settings[PreferencesKeys.MATRIX_PERIOD_TYPE] = type.name
+        }
+    }
+
+    /**
+     * Сохраняет общий фильтр природы. Один на всё приложение (решение №23),
+     * поэтому вызывается из тех экранов, где пользователь переключил сегмент.
+     */
+    suspend fun setNatureFilter(filter: NatureFilter) {
+        context.dataStore.edit { settings ->
+            settings[PreferencesKeys.NATURE_FILTER] = filter.name
         }
     }
 

@@ -28,11 +28,16 @@ import app.majo.R
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
+import app.majo.domain.model.action.NatureFilter
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.domain.service.HappenedValue
 import app.majo.ui.common.SimpleTopAppBar
+import app.majo.ui.components.NatureFilterRow
+import app.majo.ui.components.emptyActivitiesText
 import app.majo.ui.screens.settings.MatrixPeriodType
+import app.majo.ui.screens.settings.SettingsEvent
+import app.majo.ui.screens.settings.SettingsViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -41,6 +46,7 @@ import java.util.*
 fun MatrixScreen(
     actionRepository: ActionRepository,
     recordRepository: RecordRepository,
+    settingsViewModel: SettingsViewModel,
     onNavigateBack: () -> Unit,
     onSquareClick: (Long?, Long, Long) -> Unit,
     onSettingsClick: () -> Unit,
@@ -59,15 +65,24 @@ fun MatrixScreen(
     }
 
     val state by viewModel.state.collectAsState()
+    val settingsState by settingsViewModel.state.collectAsState()
+    val natureFilter = settingsState.natureFilter
+
+    // Фильтр применяем только к строкам матрицы. `state.actions` остаётся полным:
+    // по нему диалог быстрой записи находит активность по id.
+    val visibleActions = remember(state.actions, natureFilter) {
+        state.actions.filter { natureFilter.matches(it.nature) }
+    }
+
     val monthFormatter = remember { SimpleDateFormat("LLLL yyyy", Locale("ru")) }
     val dayFormatter = remember { SimpleDateFormat("d", Locale.getDefault()) }
 
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.bodyMedium
-    val maxTextWidth = remember(state.actions, useTickers) {
+    val maxTextWidth = remember(visibleActions, useTickers) {
         var max = 0
-        state.actions.forEach { action ->
+        visibleActions.forEach { action ->
             val text = if (useTickers && action.ticker.isNotBlank()) action.ticker else action.name
             val width = textMeasurer.measure(text, style).size.width
             if (width > max) max = width
@@ -132,14 +147,35 @@ fun MatrixScreen(
                 }
             }
 
+            // Общий фильтр природы (шаг 4): тот же выбор, что в журнале и логах.
+            NatureFilterRow(
+                selected = natureFilter,
+                onSelect = { settingsViewModel.onEvent(SettingsEvent.NatureFilterChanged(it)) }
+            )
+
             if (state.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
+                }
+            } else if (visibleActions.isEmpty()) {
+                // К7: строк нет из-за фильтра — объясняем это, а не показываем пустую сетку.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = natureFilter.emptyActivitiesText(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             } else {
                 // Всегда горизонтальный режим
                 HorizontalMatrixContent(
                     state = state,
+                    actions = visibleActions,
                     useTickers = useTickers,
                     leftColumnWidth = leftColumnWidth,
                     dayCellSize = cellSize.dp,
@@ -185,6 +221,7 @@ fun MatrixScreen(
 @Composable
 fun HorizontalMatrixContent(
     state: MatrixState,
+    actions: List<Action>,
     useTickers: Boolean,
     leftColumnWidth: Dp,
     dayCellSize: Dp,
@@ -222,7 +259,7 @@ fun HorizontalMatrixContent(
         }
 
         // Строки действий
-        state.actions.forEach { action ->
+        actions.forEach { action ->
             Row(
                 modifier = Modifier.horizontalScroll(horizontalScrollState)
             ) {

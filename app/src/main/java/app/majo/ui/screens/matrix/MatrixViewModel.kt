@@ -13,6 +13,13 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 // Обновляем data class MatrixState, добавляем startDate и periodType (опционально)
+/**
+ * Состояние матрицы.
+ *
+ * [actions] — **полный** список активностей, без учёта фильтра природы: экран сам
+ * отбирает видимые строки, а полный список нужен, чтобы найти активность для
+ * диалога быстрой записи (`state.actions.find { … }`).
+ */
 data class MatrixState(
     val startDate: Long = 0L,
     val actions: List<Action> = emptyList(),
