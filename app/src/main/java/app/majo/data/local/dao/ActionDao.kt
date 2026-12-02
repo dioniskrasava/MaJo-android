@@ -43,7 +43,7 @@ interface ActionDao {
                      AND action_periods.`to` IS NULL
                ) AS activeNow
         FROM actions
-        ORDER BY createdAt DESC
+        ORDER BY sortOrder ASC, createdAt DESC
         """
     )
     fun getActions(): Flow<List<ActionWithStatus>>
@@ -62,7 +62,7 @@ interface ActionDao {
             WHERE action_periods.activityId = actions.id
               AND action_periods.`to` IS NULL
         )
-        ORDER BY createdAt DESC
+        ORDER BY sortOrder ASC, createdAt DESC
         """
     )
     fun getActiveActions(): Flow<List<ActionWithStatus>>
@@ -125,7 +125,27 @@ interface ActionDao {
     @Query("UPDATE actions SET isActive = :isActive WHERE id = :id")
     suspend fun setActiveFlag(id: Long, isActive: Boolean)
 
-    @Query("SELECT * FROM actions")
+    @Query("SELECT * FROM actions ORDER BY sortOrder ASC, createdAt DESC")
     suspend fun getAllActionsSync(): List<ActionEntity>
+
+    /**
+     * Записывает номер позиции ручной сортировки.
+     *
+     * Вызывается репозиторием внутри транзакции, когда пользователь перетащил карточку:
+     * `sortOrder` пересчитывается для всего списка сразу, иначе порядок «дрожит»
+     * между двумя запросами.
+     */
+    @Query("UPDATE actions SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setSortOrder(id: Long, sortOrder: Int)
+
+    /**
+     * Наибольший номер ручной сортировки; `null`, если активностей нет.
+     *
+     * Новая активность получает `max + 1` и встаёт в конец списка, а не в начало:
+     * при `sortOrder = 0` она оказалась бы выше всех, и «добавил — потерял из вида»
+     * стало бы нормой.
+     */
+    @Query("SELECT MAX(sortOrder) FROM actions")
+    suspend fun getMaxSortOrder(): Int?
 
 }

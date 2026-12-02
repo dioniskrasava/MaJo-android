@@ -2,15 +2,12 @@ package app.majo.ui.screens.action_list
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import app.majo.R
 import app.majo.domain.model.action.ActionListTab
 import app.majo.domain.model.action.NatureFilter
-import app.majo.ui.components.ActionCard
 import app.majo.ui.components.NatureFilterRow
 import app.majo.ui.components.emptyActivitiesText
 import app.majo.ui.screens.settings.SettingsEvent
@@ -52,6 +48,12 @@ import app.majo.ui.screens.settings.SettingsViewModel
  *
  * Оба переключателя только меняют **видимое**; сами данные не трогаются,
  * поэтому снять фильтр или вернуться на «Активные» достаточно, чтобы увидеть всё.
+ *
+ * Порядок карточек — ручной (шаг 7): долгое нажатие или жест за ручку справа
+ * переставляют активности, и этот же порядок задаёт строки матрицы и выпадающий
+ * список записи. Перетаскивание включено только на вкладке «Активные» без фильтра:
+ * на отфильтрованном списке новый порядок пришлось бы вливать в невидимые
+ * элементы, и пользователь не увидел бы, что именно он поменял.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +76,9 @@ fun ActionListScreen(
             .filter { tab.matches(it) }
             .filter { natureFilter.matches(it.nature) }
     }
+    // Переставлять можно только когда видно всё: иначе «порядок» задавали бы
+    // промежутки между скрытыми карточками (см. комментарий к экрану).
+    val reorderEnabled = tab == ActionListTab.ACTIVE && natureFilter == NatureFilter.ALL
 
     Scaffold(
         // NEW: Верхний бар с кнопкой "Добавить Активность"
@@ -143,23 +148,19 @@ fun ActionListScreen(
                 }
             } else {
                 // 3. Отображение списка
-                LazyColumn(
-                    // Применяем отступы, чтобы контент не перекрывался барами
+                val fullOrder = remember(state.actions) { state.actions.map { it.id } }
+                ActivityReorderList(
+                    actions = visibleActions,
+                    fullOrder = fullOrder,
+                    useColors = settingsState.useActionColors,
+                    cardAlpha = settingsState.cardAlpha,
+                    onClick = onItemClick,
+                    onMove = viewModel::onOrderChange,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(bottom = 16.dp)
-                ) {
-                    // Перебираем список доменных моделей Action из текущего состояния
-                    items(visibleActions) { action ->
-                        ActionCard(
-                            action = action,
-                            useColors = settingsState.useActionColors,
-                            cardAlpha = settingsState.cardAlpha,
-                            onClick = { onItemClick(action.id) }
-                        )
-                    }
-                }
+                    reorderEnabled = reorderEnabled
+                )
             }
         }
     }

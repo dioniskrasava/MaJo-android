@@ -79,7 +79,12 @@ class ActionRepositoryImpl @Inject constructor(
      */
     override suspend fun insert(action: Action) {
         database.withTransaction {
-            val id = dao.insert(action.toEntity())
+            // Новая активность — в конец ручного порядка, а не в начало:
+            // при sortOrder = 0 она оказалась бы выше всех (шаг 7).
+            // Номер считается внутри транзакции, иначе две одновременные
+            // вставки получили бы одинаковый.
+            val nextSortOrder = (dao.getMaxSortOrder() ?: -1) + 1
+            val id = dao.insert(action.copy(sortOrder = nextSortOrder).toEntity())
             periodDao.insert(
                 ActionPeriod(
                     activityId = id,
@@ -167,6 +172,18 @@ class ActionRepositoryImpl @Inject constructor(
                 dao.delete(id)
                 DeleteResult.Deleted
             }
+        }
+    }
+
+    override suspend fun reorder(orderedIds: List<Long>) {
+        database.withTransaction {
+            // Список может прийти неполным (если его собрали не по всем активностям):
+            // тогда недостающие дописываются в конец в прежнем порядке. Иначе
+            // отсутствующие сохранили бы старые номера и перемешались бы с новыми.
+            val allIds = dao.getAllActionsSync().map { it.id }
+            val requested = orderedIds.filter { it in allIds }.distinct()
+            val finalOrder = requested + allIds.filter { it !in requested }
+            finalOrder.forEachIndexed { index, id -> dao.setSortOrder(id, index) }
         }
     }
 

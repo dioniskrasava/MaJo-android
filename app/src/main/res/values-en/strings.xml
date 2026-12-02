@@ -56,6 +56,9 @@
     <string name="empty_archived_activities">Archive is empty</string>
     <string name="show_archived">Show archived</string>
     <string name="no_selectable_activities">No available activities</string>
+    <!-- Manual activity order (step 7) -->
+    <string name="reorder_handle">Reorder activity</string>
+    <string name="reorder_hint">Release to save the order. The same order sets the matrix rows.</string>
     <string name="app_language">App language</string>
     <string name="dark_theme">Use dark theme</string>
     <string name="accent_color">Accent color</string>

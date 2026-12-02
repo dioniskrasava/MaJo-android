@@ -65,6 +65,9 @@
     <string name="empty_archived_activities">В архиве пусто</string>
     <string name="show_archived">Показать архивные</string>
     <string name="no_selectable_activities">Нет доступных активностей</string>
+    <!-- Ручная сортировка активностей (шаг 7) -->
+    <string name="reorder_handle">Перетащить активность</string>
+    <string name="reorder_hint">Отпустите, чтобы сохранить порядок. Он же задаёт строки матрицы.</string>
 
     <!-- Настройки -->
     <string name="app_language">Язык приложения</string>

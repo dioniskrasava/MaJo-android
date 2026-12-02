@@ -42,7 +42,11 @@ fun ActionCard(
     action: Action,
     useColors: Boolean,
     cardAlpha: Float,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isDragging: Boolean = false,
+    showDragHandle: Boolean = false,
+    dragHandleModifier: Modifier = Modifier
 ) {
     val configuration = LocalConfiguration.current
     val isLight = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_NO
@@ -55,13 +59,18 @@ fun ActionCard(
     }
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = backgroundColor
         ),
+        // Перетаскиваемая карточка приподнимается: иначе непонятно, что она
+        // «оторвалась» от списка, а соседи стоят на месте (шаг 7).
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isDragging) 8.dp else 0.dp
+        )
     ) {
         Row(
             modifier = Modifier.padding(6.dp),
@@ -107,6 +116,22 @@ fun ActionCard(
                 )
             }
             CategoryChip(action.category)
+            if (showDragHandle) {
+                // Ручка — второй способ начать перетаскивание, без долгого нажатия:
+                // на карточке со скроллом жест «зажать и вести» неочевиден.
+                Box(
+                    modifier = dragHandleModifier
+                        .size(40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DragIndicator,
+                        contentDescription = stringResource(R.string.reorder_handle),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
         }
     }
 }
