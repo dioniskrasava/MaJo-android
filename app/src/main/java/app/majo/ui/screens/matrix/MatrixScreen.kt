@@ -48,7 +48,8 @@ fun MatrixScreen(
     recordRepository: RecordRepository,
     settingsViewModel: SettingsViewModel,
     onNavigateBack: () -> Unit,
-    onSquareClick: (Long?, Long, Long) -> Unit,
+    onAddRecordClick: (Long, Long) -> Unit,
+    onRecordClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
     useTickers: Boolean,
     cellSize: Int,
@@ -95,6 +96,12 @@ fun MatrixScreen(
     var showBinaryDialog by remember { mutableStateOf(false) }
     var pendingBinaryActionId by remember { mutableStateOf<Long?>(null) }
     var pendingBinaryDayStart by remember { mutableStateOf<Long?>(null) }
+
+    // Диалог «Записи за день» (шаг 6, решение №26): клик по непустой ячейке
+    // показывает все записи активности за этот день, а не открывает одну первую.
+    var showDayRecords by remember { mutableStateOf(false) }
+    var pendingRecordsActionId by remember { mutableStateOf<Long?>(null) }
+    var pendingRecordsDayStart by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
         topBar = {
@@ -180,12 +187,17 @@ fun MatrixScreen(
                     leftColumnWidth = leftColumnWidth,
                     dayCellSize = cellSize.dp,
                     dayFormatter = dayFormatter,
-                    onSquareClick = onSquareClick,
+                    onAddRecordClick = onAddRecordClick,
                     modifier = Modifier.weight(1f),
                     onBinaryAction = { actionId, dayStart ->
                         pendingBinaryActionId = actionId
                         pendingBinaryDayStart = dayStart
                         showBinaryDialog = true
+                    },
+                    onOpenDayRecords = { actionId, dayStart ->
+                        pendingRecordsActionId = actionId
+                        pendingRecordsDayStart = dayStart
+                        showDayRecords = true
                     }
 
                 )
@@ -195,23 +207,47 @@ fun MatrixScreen(
         }
 
         // Диалог бинарного ввода.
-        // Активность ищем безопасно: пока диалог открыт, её могли отправить в архив
-        // (тогда её уже нет в `state.actions`), и `!!` уронил бы экран.
-        val pendingAction = state.actions.find { it.id == pendingBinaryActionId }
-        if (showBinaryDialog && pendingAction != null && pendingBinaryDayStart != null) {
+        // Активность ищется безопасно: пока диалог открыт, её могли отправить
+        // в архив (тогда её уже нет в `state.actions`), и `!!` уронил бы экран.
+        val pendingBinaryAction = state.actions.find { it.id == pendingBinaryActionId }
+        val pendingBinaryDay = pendingBinaryDayStart
+        if (showBinaryDialog && pendingBinaryAction != null && pendingBinaryDay != null) {
             BinaryRecordDialog(
-                action = pendingAction,
-                dayStart = pendingBinaryDayStart!!,
+                action = pendingBinaryAction,
+                dayStart = pendingBinaryDay,
                 onDismiss = { showBinaryDialog = false },
                 onConfirm = { value ->
                     // Создаём запись через переданный колбэк
-                    onAddBinaryRecord(pendingBinaryActionId!!, value, pendingBinaryDayStart!!)
+                    onAddBinaryRecord(pendingBinaryAction.id, value, pendingBinaryDay)
                     showBinaryDialog = false
                 },
                 onStandardInput = {
                     showBinaryDialog = false
                     // Переходим на экран добавления записи с выбранной датой и активностью
-                    onSquareClick(null, pendingBinaryActionId!!, pendingBinaryDayStart!!)
+                    onAddRecordClick(pendingBinaryAction.id, pendingBinaryDay)
+                }
+            )
+        }
+
+        // Диалог «Записи за день» (шаг 6): список всех записей активности за день
+        // + добавление. Клик по конкретной записи ведёт в неё, а не в первую.
+        val pendingRecordsAction = state.actions.find { it.id == pendingRecordsActionId }
+        val pendingRecordsDay = pendingRecordsDayStart
+        if (showDayRecords && pendingRecordsAction != null && pendingRecordsDay != null) {
+            val dayRecords = state.cells[pendingRecordsAction.id to pendingRecordsDay]?.records
+                ?: emptyList()
+            MatrixDayRecordsDialog(
+                action = pendingRecordsAction,
+                dayStart = pendingRecordsDay,
+                records = dayRecords,
+                onDismiss = { showDayRecords = false },
+                onRecordClick = { recordId ->
+                    showDayRecords = false
+                    onRecordClick(recordId)
+                },
+                onAddRecord = {
+                    showDayRecords = false
+                    onAddRecordClick(pendingRecordsAction.id, pendingRecordsDay)
                 }
             )
         }
@@ -229,9 +265,10 @@ fun HorizontalMatrixContent(
     leftColumnWidth: Dp,
     dayCellSize: Dp,
     dayFormatter: SimpleDateFormat,
-    onSquareClick: (Long?, Long, Long) -> Unit,
+    onAddRecordClick: (Long, Long) -> Unit,
     modifier: Modifier = Modifier,
     onBinaryAction: (Long, Long) -> Unit,
+    onOpenDayRecords: (Long, Long) -> Unit,
 ) {
     val horizontalScrollState = rememberScrollState()
     val verticalScrollState = rememberScrollState()
@@ -274,13 +311,12 @@ fun HorizontalMatrixContent(
                     )
                 }
                 state.days.forEach { dayStart ->
-                    val key = Pair(action.id, dayStart)
-                    val recordInfo = state.recordInfo[key]
-                    val recordId = recordInfo?.first
-                    val points = recordInfo?.second ?: 0.0
+                    val cell = state.cells[action.id to dayStart]
+                    val hasRecords = cell != null && !cell.isEmpty
+                    val points = cell?.totalPoints ?: 0.0
 
                     val color = when {
-                        recordId == null -> Color.LightGray
+                        !hasRecords -> Color.LightGray
                         points < 0 -> Color(0xFFFF5252)
                         else -> Color(0xFF4CAF50)
                     }
@@ -292,18 +328,36 @@ fun HorizontalMatrixContent(
                             .clip(RoundedCornerShape(4.dp))
                             .background(color)
                             .clickable {
-                                // Быстрый ввод: бинарные и вредные активности отмечаются
-                                // прямо в матрице («Да/Нет» или «Случилось»), остальные
-                                // уходят на экран записи, где нужен объём (время, км).
-                                if (recordId == null &&
-                                    (action.type == ActionType.BINARY || action.nature == ActionNature.HARMFUL)
+                                // Шаг 6 (решение №26): по занятой ячейке открываем
+                                // список всех записей дня, а не редактирование первой.
+                                // Это закрывает B8: за день может быть несколько записей.
+                                if (hasRecords) {
+                                    onOpenDayRecords(action.id, dayStart)
+                                    return@clickable
+                                }
+                                // Пустая ячейка: бинарные и вредные активности
+                                // отмечаются прямо в матрице, остальные уходят
+                                // на экран записи, где нужен объём (время, км).
+                                if (action.type == ActionType.BINARY ||
+                                    action.nature == ActionNature.HARMFUL
                                 ) {
                                     onBinaryAction(action.id, dayStart)
                                 } else {
-                                    onSquareClick(recordId, action.id, dayStart)
+                                    onAddRecordClick(action.id, dayStart)
                                 }
-                            }
-                    )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Несколько записей за день: показываем их количество,
+                        // иначе сумма в ячейке выглядит как одна странная запись.
+                        if (cell != null && cell.hasMany) {
+                            Text(
+                                text = cell.records.size.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White
+                            )
+                        }
+                    }
                 }
             }
         }

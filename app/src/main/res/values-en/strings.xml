@@ -124,6 +124,14 @@
     <string name="matrix_title">Матрица активностей</string>
     <string name="today_short">Сегодня</string>
     <string name="matrix_settings">Настройки матрицы</string>
+    <!-- Matrix: day records dialog (step 6) -->
+    <string name="matrix_day_records_title">Records for %s</string>
+    <string name="matrix_day_records_total">Day total: %s</string>
+    <string name="close">Close</string>
+    <plurals name="matrix_day_records_count">
+        <item quantity="one">%d record</item>
+        <item quantity="other">%d records</item>
+    </plurals>
     <string name="back">Назад</string>
     <string name="about_app">О приложении</string>
     <string name="help">Справка</string>

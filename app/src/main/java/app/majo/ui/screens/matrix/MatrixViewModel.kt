@@ -3,7 +3,6 @@ package app.majo.ui.screens.matrix
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.majo.domain.model.action.Action
-import app.majo.domain.model.record.ActionRecord
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.ui.screens.settings.MatrixPeriodType
@@ -20,12 +19,16 @@ import java.util.concurrent.TimeUnit
  * фильтра природы: экран сам отбирает видимые строки, а этот список нужен,
  * чтобы найти активность для диалога быстрой записи (`state.actions.find { … }`).
  * Архивных здесь нет вовсе — их строкам в матрице не место.
+ *
+ * [cells] — содержимое ячеек: **все** записи активности за день ([MatrixCell]).
+ * Раньше здесь лежала пара «id первой записи + сумма очков», и клик по ячейке
+ * открывал только одну запись (баг B8); теперь экран показывает список записей дня.
  */
 data class MatrixState(
     val startDate: Long = 0L,
     val actions: List<Action> = emptyList(),
     val days: List<Long> = emptyList(),
-    val recordInfo: Map<Pair<Long, Long>, Pair<Long, Double>> = emptyMap(),
+    val cells: Map<Pair<Long, Long>, MatrixCell> = emptyMap(),
     val isLoading: Boolean = false,
     val periodType: MatrixPeriodType = MatrixPeriodType.MONTH
 )
@@ -41,16 +44,13 @@ class MatrixViewModel(
     // Только живые активности: архивные скрыты из матрицы целиком (решение №22).
     private val actionsFlow = actionRepository.getActiveActions()
 
-    private val recordsMapFlow = combine(_currentStartDate, _periodType) { start, type ->
+    // Ячейки периода: все записи активности за день, а не только первая (шаг 6).
+    private val cellsFlow = combine(_currentStartDate, _periodType) { start, type ->
         val end = getEndOfPeriod(start, type)
         start to end
     }.flatMapLatest { (start, end) ->
         recordRepository.getRecordsForPeriod(start, end).map { records ->
-            records.groupBy { record ->
-                Pair(record.activityId, record.timestamp.atStartOfDay())
-            }.mapValues { entry ->
-                entry.value.first().id to entry.value.sumOf { it.totalPoints }
-            }
+            groupRecordsByDay(records)
         }
     }.stateIn(
         scope = viewModelScope,
@@ -62,14 +62,14 @@ class MatrixViewModel(
         actionsFlow,
         _currentStartDate,
         _periodType,
-        recordsMapFlow
-    ) { actions, start, type, recordInfo ->
+        cellsFlow
+    ) { actions, start, type, cells ->
         val days = generateDays(start, type)
         MatrixState(
             startDate = start,
             actions = actions,
             days = days,
-            recordInfo = recordInfo,
+            cells = cells,
             periodType = type
         )
     }.stateIn(

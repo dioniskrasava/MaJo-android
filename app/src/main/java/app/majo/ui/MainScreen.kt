@@ -329,12 +329,14 @@ fun MainScreen(
                     recordRepository = recordRepository,
                     settingsViewModel = settingsViewModel,
                     onNavigateBack = { navController.popBackStack() },
-                    onSquareClick = { recordId, activityId, dayStart ->
-                        if (recordId != null) {
-                            navController.navigate("edit_record/$recordId")
-                        } else {
-                            navController.navigate("add_record?selectedDate=$dayStart&activityId=$activityId")
-                        }
+                    onAddRecordClick = { activityId, dayStart ->
+                        // Добавить запись за конкретный день: матрица больше не
+                        // открывает по клику на непустую ячейку одну запись —
+                        // это делает диалог «Записи за день» (шаг 6).
+                        navController.navigate("add_record?selectedDate=$dayStart&activityId=$activityId")
+                    },
+                    onRecordClick = { recordId ->
+                        navController.navigate("edit_record/$recordId")
                     },
                     onSettingsClick = { navController.navigate("matrixSettings") },
                     useTickers = settingsState.useTickersInMatrix,
