@@ -59,6 +59,19 @@
     <!-- Manual activity order (step 7) -->
     <string name="reorder_handle">Reorder activity</string>
     <string name="reorder_hint">Release to save the order. The same order sets the matrix rows.</string>
+    <!-- Daily activity and the "required today" block (step 8) -->
+    <string name="is_daily">Daily</string>
+    <string name="is_daily_hint">Appears in the "Required today" block in the journal.</string>
+    <string name="daily_not_for_harmful">A bad habit has no "daily" flag: only useful things can be required.</string>
+    <string name="daily_min_value">Minimum for "done"</string>
+    <string name="daily_min_value_hint">%s per day. Empty — any record counts as done.</string>
+    <string name="daily_binary_hint">"Yes/No" needs no minimum: "Yes" already means done.</string>
+    <string name="daily_required_title">Required today</string>
+    <string name="daily_status_not_done">not done</string>
+    <string name="daily_status_partial">partially</string>
+    <string name="daily_status_done">done</string>
+    <string name="daily_progress_summary">%1$d of %2$d</string>
+
     <string name="app_language">App language</string>
     <string name="dark_theme">Use dark theme</string>
     <string name="accent_color">Accent color</string>

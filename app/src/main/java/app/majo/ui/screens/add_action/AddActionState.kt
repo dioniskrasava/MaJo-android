@@ -21,6 +21,12 @@ import app.majo.domain.model.action.ActionColors
  * @property category Текущая выбранная категория [ActionCategory].
  * @property nature Текущая выбранная природа активности [ActionNature]: полезная,
  * нейтральная или вредная. У вредной очки уходят в минус автоматически.
+ * @property isDaily Метка «ежедневная»: активность попадает в блок «Обязательное на сегодня»
+ * в журнале (шаг 8). Для вредной природы метка не предлагается — см. [isDailyOffered].
+ * @property dailyMinValue Минимум для «выполнено», хранится как [String], чтобы пустая строка
+ * означала «порога нет». У `BINARY` минимум не нужен (решение №35).
+ * @property isDailyOffered Можно ли сейчас предлагать метку «ежедневная»: вредная природа
+ * делает её бессмысленной («покурить» — не обязанность).
  * @property isSaving Флаг, указывающий, выполняется ли в данный момент асинхронная операция сохранения.
  * Используется для блокировки кнопки "Сохранить".
  * @property isSaved Флаг-сигнал об успешном сохранении. Используется для одноразовой навигации.
@@ -43,6 +49,11 @@ data class AddActionState(
     val pointsPerUnit: String = "1",
     val category: ActionCategory = ActionCategory.OTHER,
     val nature: ActionNature = ActionNature.NEUTRAL,
+    // Метка «ежедневная» + минимум для «выполнено» (шаг 8).
+    // Минимум хранится строкой: пустое поле значит «порога нет».
+    val isDaily: Boolean = false,
+    val dailyMinValue: String = "",
+    val isDailyOffered: Boolean = true,
     // НОВОЕ ПОЛЕ: Список доступных UnitType
     val availableUnits: List<UnitType> = ActionTypeUnitMapper.getValidUnitsForActionType(ActionType.COUNT), // <-- Инициализация
     val isSaving: Boolean = false,

@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.dailyProgress
 import app.majo.domain.model.action.isArchivedMarkerNeeded
 import app.majo.domain.model.record.ActionRecord
 import app.majo.ui.components.getActionIcon
@@ -28,6 +29,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
 import app.majo.R
+import app.majo.ui.components.DailyRequiredCard
 import app.majo.ui.components.NatureFilterRow
 import app.majo.ui.components.emptyRecordsForDayText
 import app.majo.ui.screens.settings.SettingsEvent
@@ -48,10 +50,15 @@ fun RecordListScreen(
     settingsViewModel: SettingsViewModel,
     onRecordClick: (Long) -> Unit,
     onLogsClick: () -> Unit,
-    onMatrixClick: () -> Unit
+    onMatrixClick: () -> Unit,
+    onAddRecordClick: (Long, Long) -> Unit = { _, _ -> }
 ) {
     val recordsMap by viewModel.recordsWithActivities.collectAsState()
     val currentDayStart by viewModel.currentDayStartMs.collectAsState()
+    // Ежедневные активности и записи дня читаются здесь же: блок «Обязательное
+    // на сегодня» (шаг 8) считает сумму по записям, а не по карте «запись → активность».
+    val dailyActions by viewModel.dailyActions.collectAsState()
+    val dayRecords by viewModel.dayRecords.collectAsState()
 
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -68,6 +75,12 @@ fun RecordListScreen(
         recordsMap.entries
             .filter { natureFilter.matches(it.key.nature) }
             .toList()
+    }
+
+    // Обязательное на сегодня (шаг 8): считается по ВСЕМ записям дня и не зависит
+    // от фильтра природы — обязательства не меняются от того, что сейчас смотрят.
+    val requiredToday = remember(dailyActions, dayRecords) {
+        dailyProgress(dailyActions, dayRecords)
     }
 
     LaunchedEffect(Unit) {
@@ -143,7 +156,14 @@ fun RecordListScreen(
                 onSelect = { settingsViewModel.onEvent(SettingsEvent.NatureFilterChanged(it)) }
             )
 
-            // 4. Список записей
+            // 4. Обязательное на сегодня (шаг 8): ежедневные активности и их состояние
+            DailyRequiredCard(
+                progress = requiredToday,
+                dayStartMs = currentDayStart,
+                onAddClick = onAddRecordClick
+            )
+
+            // 5. Список записей
             if (visibleEntries.isEmpty()) {
                 Box(
                     modifier = Modifier

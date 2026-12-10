@@ -8,11 +8,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
@@ -157,6 +160,28 @@ fun AddActivityScreen(
 
             Spacer(Modifier.height(HEIGHT_SPACER.dp))
 
+            // Метка «ежедневная» (шаг 8): активность попадает в блок «Обязательное на сегодня».
+            //
+            // Для вредной природы не предлагается вовсе: «обязательное» значит
+            // «должен сделать», а вредную привычку выполнять не надо. Настройка
+            // живёт здесь, а не в отдельном разделе, потому что смысл у неё тот же —
+            // «как часто и насколько серьёзно».
+            if (state.isDailyOffered) {
+                DailySettingsSection(
+                    state = state,
+                    onDailyChange = { viewModel.onEvent(AddActionEvent.OnDailyChange(it)) },
+                    onDailyMinValueChange = { viewModel.onEvent(AddActionEvent.OnDailyMinValueChange(it)) }
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.daily_not_for_harmful),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(Modifier.height(HEIGHT_SPACER.dp))
+
             // Выбор цвета
             Text(stringResource(R.string.select_color), style = MaterialTheme.typography.titleSmall)
             ColorPicker(
@@ -259,6 +284,74 @@ fun AddActivityScreen(
                 }
             }
         )
+    }
+}
+
+/**
+ * Поля ежедневной активности: метка «ежедневная» и минимум для «выполнено» (шаг 8).
+ *
+ * Минимум показывается только при включённой метке и не для `BINARY`: у «Да/Нет»
+ * величина не сравнивается с порогом — «Да» уже означает «выполнено» (решение №35).
+ * Поле минимума — обычная строка, как очки: пустое значит «порога нет».
+ *
+ * @param state Текущее состояние формы (читается только нужные поля).
+ * @param onDailyChange Переключение метки.
+ * @param onDailyMinValueChange Изменение текста минимума.
+ */
+@Composable
+fun DailySettingsSection(
+    state: AddActionState,
+    onDailyChange: (Boolean) -> Unit,
+    onDailyMinValueChange: (String) -> Unit
+) {
+    // Вся строка кликабельна, а не только чекбокс: попасть пальцем в квадратик
+    // на телефоне неудобно, а настройка бинарная.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onDailyChange(!state.isDaily) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = state.isDaily,
+            onCheckedChange = { onDailyChange(it) }
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.is_daily),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = stringResource(R.string.is_daily_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    if (state.isDaily) {
+        // У «Да/Нет» минимум не нужен, поэтому поле не показываем и не объясняем
+        // лишний раз: отсутствие поля здесь ожидаемо.
+        if (state.type != ActionType.BINARY) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = state.dailyMinValue,
+                onValueChange = onDailyMinValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.daily_min_value)) },
+                supportingText = {
+                    Text(stringResource(R.string.daily_min_value_hint, state.unit.toLocalizedString()))
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.daily_binary_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

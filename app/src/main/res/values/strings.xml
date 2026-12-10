@@ -69,6 +69,19 @@
     <string name="reorder_handle">Перетащить активность</string>
     <string name="reorder_hint">Отпустите, чтобы сохранить порядок. Он же задаёт строки матрицы.</string>
 
+    <!-- Ежедневная активность и блок «Обязательное на сегодня» (шаг 8) -->
+    <string name="is_daily">Ежедневная</string>
+    <string name="is_daily_hint">Попадает в блок «Обязательное на сегодня» в журнале.</string>
+    <string name="daily_not_for_harmful">У вредной привычки метки «ежедневная» нет: обязательным может быть только полезное дело.</string>
+    <string name="daily_min_value">Минимум для «выполнено»</string>
+    <string name="daily_min_value_hint">%s за день. Пусто — выполнением считается любая запись.</string>
+    <string name="daily_binary_hint">Для «Да/Нет» минимум не нужен: «Да» уже означает «выполнено».</string>
+    <string name="daily_required_title">Обязательное на сегодня</string>
+    <string name="daily_status_not_done">не выполнено</string>
+    <string name="daily_status_partial">частично</string>
+    <string name="daily_status_done">выполнено</string>
+    <string name="daily_progress_summary">%1$d из %2$d</string>
+
     <!-- Настройки -->
     <string name="app_language">Язык приложения</string>
     <string name="dark_theme">Использовать темную тему</string>

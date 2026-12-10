@@ -3,6 +3,8 @@ package app.majo.ui.screens.add_action
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.ActionNature
+import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.DeleteResult
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
@@ -89,7 +91,27 @@ class AddActionViewModel(
                 state.update { it.copy(category = event.category) }
 
             is AddActionEvent.OnNatureChange ->
-                state.update { it.copy(nature = event.nature) }
+                state.update {
+                    // Вредная привычка не может быть «обязанностью на сегодня» (шаг 8):
+                    // метка бессмысленна, поэтому при смене природы на вредную она
+                    // снимается, а поле минимума скрывается. Иначе активность молча
+                    // осталась бы помеченной и пропала бы из блока без объяснений.
+                    if (event.nature == ActionNature.HARMFUL) {
+                        it.copy(
+                            nature = event.nature,
+                            isDaily = false,
+                            isDailyOffered = false
+                        )
+                    } else {
+                        it.copy(nature = event.nature, isDailyOffered = true)
+                    }
+                }
+
+            is AddActionEvent.OnDailyChange ->
+                state.update { it.copy(isDaily = event.isDaily) }
+
+            is AddActionEvent.OnDailyMinValueChange ->
+                state.update { it.copy(dailyMinValue = event.value) }
 
             is AddActionEvent.OnPointsChange ->
                 state.update { it.copy(pointsPerUnit = event.points, error = null) } // Сбрасываем ошибку
@@ -135,6 +157,14 @@ class AddActionViewModel(
             return
         }
 
+        // Минимум разбирается один раз для обеих веток: пустое поле — это «порога нет»,
+        // а мусор в поле — ошибка, а не тихий ноль (иначе «частично» никогда не наступит).
+        val dailyMin = if (s.isDaily) parseDailyMinValue(s.dailyMinValue) else null
+        if (s.isDaily && dailyMin == INVALID_MIN_VALUE) {
+            state.update { it.copy(error = "Минимум должен быть положительным числом") }
+            return
+        }
+
         // 3. Сохранение (Insert)
         viewModelScope.launch {
             state.update { it.copy(isSaving = true) }
@@ -148,7 +178,10 @@ class AddActionViewModel(
                 pointsPerUnit = points,
                 category = s.category,
                 nature = s.nature,
-                color = s.color
+                color = s.color,
+                isDaily = s.isDaily,
+                // У «Да/Нет» минимум не нужен: «Да» — это факт, величина не сравнивается.
+                dailyMinValue = if (s.type == ActionType.BINARY) null else dailyMin?.takeIf { it > 0.0 }
             )
 
             // Репозиторий сам откроет первый период жизни: без него активность
@@ -191,6 +224,11 @@ class AddActionViewModel(
                         pointsPerUnit = it.pointsPerUnit.toString(),
                         category = it.category,
                         nature = it.nature,
+                        // Метка «ежедневная» предлагается только для не-вредного:
+                        // у вредной привычки «быть обязанным» противоречит смыслу.
+                        isDaily = it.isDaily,
+                        isDailyOffered = it.nature != ActionNature.HARMFUL,
+                        dailyMinValue = it.dailyMinValue?.let { min -> formatMinValue(min) } ?: "",
 
                         // ОБНОВЛЯЕМ availableUnits здесь
                         availableUnits = availableUnitsForLoadedAction, // <-- ИЗМЕНЕНИЕ
@@ -220,13 +258,19 @@ class AddActionViewModel(
             return
         }
 
+        val dailyMin = if (s.isDaily) parseDailyMinValue(s.dailyMinValue) else null
+        if (s.isDaily && dailyMin == INVALID_MIN_VALUE) {
+            state.update { it.copy(error = "Минимум должен быть положительным числом") }
+            return
+        }
+
         viewModelScope.launch {
             state.update { it.copy(isSaving = true) }
 
             // Берём существующую активность и меняем только поля формы:
-            // ticker, createdAt, isActive, sortOrder, isDaily и dailyMinValue
-            // формой не редактируются, поэтому собирать Action «с нуля» нельзя —
-            // иначе они молча сбросятся (см. docs/PITFALLS_AND_TECH_DEBT.md).
+            // ticker, createdAt, isActive и sortOrder формой не редактируются,
+            // поэтому собирать Action «с нуля» нельзя — иначе они молча сбросятся
+            // (см. docs/PITFALLS_AND_TECH_DEBT.md).
             val existing = repository.getActionById(s.editId)
             if (existing == null) {
                 state.update {
@@ -242,7 +286,15 @@ class AddActionViewModel(
                 pointsPerUnit = points,
                 category = s.category,
                 nature = s.nature,
-                color = s.color
+                color = s.color,
+                // «Ежедневная» + минимум редактируются формой (шаг 8), но у вредной
+                // и у «Да/Нет» они не имеют смысла: метка снимается, минимум обнуляется.
+                isDaily = s.isDaily && s.nature != ActionNature.HARMFUL,
+                dailyMinValue = when {
+                    !s.isDaily || s.nature == ActionNature.HARMFUL -> null
+                    s.type == ActionType.BINARY -> null
+                    else -> dailyMin?.takeIf { it > 0.0 }
+                }
             )
 
             repository.update(updated)
@@ -318,5 +370,33 @@ class AddActionViewModel(
             repository.unarchive(id)
             state.update { it.copy(isArchived = false) }
         }
+    }
+
+    companion object {
+
+        /**
+         * Служебное значение: в поле минимума введено что-то, что не является
+         * положительным числом. Отличается от `null` («порога нет»), чтобы ошибка
+         * ввода не превращалась молча в «любая запись = выполнено».
+         */
+        private const val INVALID_MIN_VALUE = -1.0
+
+        /**
+         * Разбирает поле минимума.
+         *
+         * @return `null`, если поле пустое (порога нет); [INVALID_MIN_VALUE],
+         *   если введено не положительное число; иначе само значение.
+         */
+        private fun parseDailyMinValue(raw: String): Double? {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return null
+
+            val value = trimmed.toDoubleOrNull() ?: return INVALID_MIN_VALUE
+            return if (value > 0.0) value else INVALID_MIN_VALUE
+        }
+
+        /** Как показать минимум в поле ввода: `30.0` превращается в «30», а `2.5` остаётся. */
+        private fun formatMinValue(value: Double): String =
+            if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
     }
 }

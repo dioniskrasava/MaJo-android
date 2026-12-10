@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -39,6 +40,36 @@ class RecordListViewModel @Inject constructor(
 
     // Все активности (для сопоставления ID и имени)
     private val activitiesFlow = actionRepository.getActions()
+
+    /**
+     * Только ежедневные активности для блока «Обязательное на сегодня» (шаг 8).
+     *
+     * Фильтрация здесь грубая (`isDaily`), окончательное правило — [isRequiredToday]
+     * в домене: вредные и архивные в блок не попадают. Так список активности
+     * не пересчитывается лишний раз, а правило остаётся одно.
+     */
+    val dailyActions: StateFlow<List<Action>> = activitiesFlow
+        .map { list -> list.filter { it.isDaily } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    /**
+     * Записи выбранного дня **как список**.
+     *
+     * Нужны блоку обязательного: он складывает значения записей по активности,
+     * а `recordsWithActivities` — карта, где ключом служит сама запись (совпадение
+     * всех полей схлопывает строки, см. PITFALLS). Считать по карте — значит
+     * терять «вторую медитацию по 20 минут».
+     */
+    val dayRecords: StateFlow<List<ActionRecord>> = recordsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     // Объединенный Flow для UI: записи + их соответствующие имена активностей
     val recordsWithActivities: StateFlow<Map<ActionRecord, Action?>> =

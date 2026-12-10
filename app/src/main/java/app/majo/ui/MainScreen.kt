@@ -193,7 +193,12 @@ fun MainScreen(
                     onLogsClick = {
                         navController.navigate(Screen.Logs.route)
                     },
-                    onMatrixClick = { navController.navigate("matrix") }
+                    onMatrixClick = { navController.navigate("matrix") },
+                    // Из блока «Обязательное на сегодня» (шаг 8) сразу в запись
+                    // этой активности за выбранный день: человек уже знает, что записать.
+                    onAddRecordClick = { activityId, dayStart ->
+                        navController.navigate("add_record?selectedDate=$dayStart&activityId=$activityId")
+                    }
                 )
             }
 
