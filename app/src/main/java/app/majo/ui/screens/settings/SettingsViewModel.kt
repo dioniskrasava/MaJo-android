@@ -6,6 +6,7 @@ import app.majo.data.local.datastore.SettingsDataStore
 import app.majo.domain.model.action.NatureFilter
 import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
+import app.majo.domain.repository.ImportRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.domain.service.ExportService
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Определяет все возможные **события (Intents)**, которые могут быть отправлены
@@ -46,6 +48,12 @@ sealed class SettingsEvent {
     data class NatureFilterChanged(val filter: NatureFilter) : SettingsEvent()
 }
 
+/** Результат импорта: успех — с путём к автобэкапу, либо текст ошибки. */
+sealed class ImportResult {
+    data class Success(val backupPath: String) : ImportResult()
+    data class Error(val message: String) : ImportResult()
+}
+
 
 /**
  * ViewModel для управления пользовательскими настройками приложения.
@@ -58,7 +66,8 @@ class SettingsViewModel(
     private val dataStore: SettingsDataStore,
     private val actionRepository: ActionRepository,
     private val recordRepository: RecordRepository,
-    private val actionPeriodRepository: ActionPeriodRepository
+    private val actionPeriodRepository: ActionPeriodRepository,
+    private val importRepository: ImportRepository
 ) : ViewModel() {
 
     // Внутренний, изменяемый источник состояния (MutableStateFlow)
@@ -177,6 +186,40 @@ class SettingsViewModel(
             }
             withContext(Dispatchers.Main) {
                 onResult(json)
+            }
+        }
+    }
+
+    /**
+     * Импорт JSON по политике «замена всего» (решение №27).
+     *
+     * Порядок: сначала разбираем файл (ошибка — данные не тронуты), потом
+     * автобэкап текущих данных в [backupDir], потом замена одной транзакцией.
+     * Путь к бэкапу возвращается в [ImportResult.Success] — его показывают автору.
+     */
+    fun importData(json: String, backupDir: File, onResult: (ImportResult) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val data = ExportService.importFromJson(json)
+
+                    val current = ExportService.exportToJson(
+                        actionRepository.getAllActionsSync(),
+                        recordRepository.getAllRecordsSync(),
+                        actionPeriodRepository.getAllSync()
+                    )
+                    backupDir.mkdirs()
+                    val backupFile = File(backupDir, "majo_backup_${System.currentTimeMillis()}.json")
+                    backupFile.writeText(current)
+
+                    importRepository.replaceAll(data)
+                    ImportResult.Success(backupFile.absolutePath)
+                } catch (e: Exception) {
+                    ImportResult.Error(e.message ?: e.javaClass.simpleName)
+                }
+            }
+            withContext(Dispatchers.Main) {
+                onResult(result)
             }
         }
     }

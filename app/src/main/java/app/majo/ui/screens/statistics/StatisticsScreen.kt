@@ -1,5 +1,6 @@
 package app.majo.ui.screens.statistics
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -93,6 +94,11 @@ fun StatisticsScreen(
                     value = state.totalRecords.toString(),
 
                 )
+                // График: столбики очков по дням месяца (шаг 9, решение №31)
+                PointsByDayChart(
+                    pointsByDay = state.pointsByDay,
+                    daysInMonth = state.daysInMonth
+                )
                 // Топ действий
                 if (state.topActions.isNotEmpty()) {
                     Card(
@@ -163,6 +169,77 @@ fun StatisticsScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Столбики очков по дням месяца (шаг 9, решение №31).
+ *
+ * Рисуется обычным Canvas без библиотек: 30–31 столбик, высота — пропорция
+ * от максимального дня. Отрицательные дни (минус по природе) уходят вниз
+ * от нулевой линии.
+ */
+@Composable
+fun PointsByDayChart(
+    pointsByDay: Map<Int, Double>,
+    daysInMonth: Int
+) {
+    if (daysInMonth <= 0) return
+    val barColor = MaterialTheme.colorScheme.primary
+    val negativeColor = MaterialTheme.colorScheme.error
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.points_by_day),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+            ) {
+                val values = (1..daysInMonth).map { pointsByDay[it] ?: 0.0 }
+                val maxPositive = values.maxOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                val maxNegative = values.minOrNull()?.coerceAtMost(0.0) ?: 0.0
+                val totalRange = (maxPositive - maxNegative).takeIf { it > 0.0 } ?: 1.0
+
+                // Нулевая линия: доля высоты, если есть и плюс, и минус.
+                val zeroY = size.height * (maxPositive / totalRange).toFloat()
+
+                val slot = size.width / daysInMonth
+                val barWidth = slot * 0.6f
+                val gap = slot - barWidth
+
+                // Нулевая линия.
+                drawLine(
+                    color = gridColor,
+                    start = androidx.compose.ui.geometry.Offset(0f, zeroY),
+                    end = androidx.compose.ui.geometry.Offset(size.width, zeroY),
+                    strokeWidth = 1f
+                )
+
+                values.forEachIndexed { index, value ->
+                    val barHeight = (Math.abs(value) / totalRange * size.height).toFloat()
+                    if (barHeight <= 0f) return@forEachIndexed
+                    val left = index * slot + gap / 2
+                    val top = if (value >= 0) zeroY - barHeight else zeroY
+                    drawRect(
+                        color = if (value >= 0) barColor else negativeColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                        size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                    )
                 }
             }
         }

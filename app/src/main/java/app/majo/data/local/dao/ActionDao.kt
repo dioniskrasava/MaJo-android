@@ -148,4 +148,19 @@ interface ActionDao {
     @Query("SELECT MAX(sortOrder) FROM actions")
     suspend fun getMaxSortOrder(): Int?
 
+    /**
+     * Удаляет все активности — для импорта «замена всего» (решение №27).
+     * Вызывается только внутри транзакции замены, не из обычного UI.
+     */
+    @Query("DELETE FROM actions")
+    suspend fun deleteAll()
+
+    /**
+     * Вставляет активности с их id (импорт). Room сохраняет ненулевой id,
+     * а AUTOINCREMENT поднимет sqlite_sequence выше импортированного максимума,
+     * поэтому новые записи после импорта не столкнутся со старыми id.
+     */
+    @Insert
+    suspend fun insertAll(actions: List<ActionEntity>)
+
 }

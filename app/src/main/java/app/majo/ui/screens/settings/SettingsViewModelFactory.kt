@@ -5,13 +5,15 @@ import androidx.lifecycle.ViewModelProvider
 import app.majo.data.local.datastore.SettingsDataStore
 import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
+import app.majo.domain.repository.ImportRepository
 import app.majo.domain.repository.RecordRepository
 
 class SettingsViewModelFactory(
     private val dataStore: SettingsDataStore,
     private val actionRepository: ActionRepository,
     private val recordRepository: RecordRepository,
-    private val actionPeriodRepository: ActionPeriodRepository
+    private val actionPeriodRepository: ActionPeriodRepository,
+    private val importRepository: ImportRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -20,7 +22,8 @@ class SettingsViewModelFactory(
                 dataStore,
                 actionRepository,
                 recordRepository,
-                actionPeriodRepository
+                actionPeriodRepository,
+                importRepository
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")

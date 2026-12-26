@@ -133,6 +133,18 @@
     <string name="select_color">Выбранный цвет</string>
     <string name="theme_label_on_settings_screen">"Тема приложения : "</string>
     <string name="export_to_json">Экспортировать данные в JSON</string>
+    <!-- Импорт JSON (шаг 9) -->
+    <string name="import_from_json">Import data from JSON</string>
+    <string name="import_confirm_title">Data import</string>
+    <string name="import_confirm_message">Import will replace ALL current activities and records with the data from the file. Continue?</string>
+    <string name="import_continue">Continue</string>
+    <string name="import_confirm2_title">Replace for sure?</string>
+    <string name="import_confirm2_message">Before replacing, the current data will be automatically saved to a backup copy. After replacing, it can only be restored from that copy.</string>
+    <string name="import_replace">Replace</string>
+    <string name="import_done_title">Import finished</string>
+    <string name="import_done_message">Data replaced. Backup saved:\n%1$s</string>
+    <string name="import_error_title">Import error</string>
+    <string name="import_error_message">Import failed, data unchanged.\n%1$s</string>
     <string name="language_region">Язык</string>
     <string name="appearance">Внешний вид</string>
     <string name="card_transparency">Прозрачность карточек</string>
@@ -171,6 +183,7 @@
     <string name="total_records">Total records</string>
     <string name="top_actions">Top activities</string>
     <string name="points_by_category">Points by category</string>
+    <string name="points_by_day">Points by day of month</string>
     <string name="loading">Loading...</string>
 
 </resources>

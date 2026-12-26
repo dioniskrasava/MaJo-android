@@ -43,6 +43,11 @@ fun SettingsScreen(
     val context = LocalContext.current
     var pendingJson by remember { mutableStateOf<String?>(null) }
 
+    // Импорт: содержимое выбранного файла, шаг подтверждения и результат.
+    var importJson by remember { mutableStateOf<String?>(null) }
+    var importConfirmStep by remember { mutableIntStateOf(0) } // 0 — нет, 1 — первый диалог, 2 — второй
+    var importResult by remember { mutableStateOf<ImportResult?>(null) }
+
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let {
             pendingJson?.let { json ->
@@ -50,6 +55,18 @@ fun SettingsScreen(
                     out.write(json.toByteArray())
                 }
                 pendingJson = null
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let {
+            val text = context.contentResolver.openInputStream(uri)
+                ?.bufferedReader()
+                ?.use { it.readText() }
+            if (text != null) {
+                importJson = text
+                importConfirmStep = 1
             }
         }
     }
@@ -158,6 +175,13 @@ fun SettingsScreen(
                         }
                     }
                 )
+                HorizontalDivider()
+                SettingsButtonItem(
+                    title = stringResource(R.string.import_from_json),
+                    onClick = {
+                        importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -170,6 +194,79 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+
+    // Импорт: первое подтверждение — предупреждение о замене.
+    if (importConfirmStep == 1) {
+        AlertDialog(
+            onDismissRequest = { importConfirmStep = 0 },
+            title = { Text(stringResource(R.string.import_confirm_title)) },
+            text = { Text(stringResource(R.string.import_confirm_message)) },
+            confirmButton = {
+                TextButton(onClick = { importConfirmStep = 2 }) {
+                    Text(stringResource(R.string.import_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { importConfirmStep = 0 }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Импорт: второе подтверждение — «всё будет заменено, автобэкап создастся».
+    if (importConfirmStep == 2) {
+        AlertDialog(
+            onDismissRequest = { importConfirmStep = 0 },
+            title = { Text(stringResource(R.string.import_confirm2_title)) },
+            text = { Text(stringResource(R.string.import_confirm2_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    importConfirmStep = 0
+                    val json = importJson ?: return@TextButton
+                    val backupDir = java.io.File(context.filesDir, "backups")
+                    viewModel.importData(json, backupDir) { importResult = it }
+                }) {
+                    Text(stringResource(R.string.import_replace))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { importConfirmStep = 0 }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Импорт: итог — путь к автобэкапу либо текст ошибки.
+    importResult?.let { result ->
+        AlertDialog(
+            onDismissRequest = { importResult = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (result is ImportResult.Success) R.string.import_done_title
+                        else R.string.import_error_title
+                    )
+                )
+            },
+            text = {
+                Text(
+                    when (result) {
+                        is ImportResult.Success ->
+                            stringResource(R.string.import_done_message, result.backupPath)
+                        is ImportResult.Error ->
+                            stringResource(R.string.import_error_message, result.message)
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { importResult = null }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
+        )
     }
 }
 

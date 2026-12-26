@@ -42,4 +42,12 @@ interface RecordDao {
 
     @Query("SELECT * FROM records")
     suspend fun getAllRecordsSync(): List<RecordEntity>
+
+    /** Удаляет все записи — для импорта «замена всего» (решение №27). */
+    @Query("DELETE FROM records")
+    suspend fun deleteAll()
+
+    /** Вставляет записи с их id — для импорта. */
+    @Insert
+    suspend fun insertAll(records: List<RecordEntity>)
 }

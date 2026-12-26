@@ -148,6 +148,18 @@
     <string name="select_color">Выбранный цвет</string>
     <string name="theme_label_on_settings_screen">"Тема приложения : "</string>
     <string name="export_to_json">Экспортировать данные в JSON</string>
+    <!-- Импорт JSON (шаг 9) -->
+    <string name="import_from_json">Импортировать данные из JSON</string>
+    <string name="import_confirm_title">Импорт данных</string>
+    <string name="import_confirm_message">Импорт заменит ВСЕ текущие активности и записи на данные из файла. Продолжить?</string>
+    <string name="import_continue">Продолжить</string>
+    <string name="import_confirm2_title">Точно заменить?</string>
+    <string name="import_confirm2_message">Перед заменой текущие данные будут автоматически сохранены в резервную копию. После замены восстановить их можно только из этой копии.</string>
+    <string name="import_replace">Заменить</string>
+    <string name="import_done_title">Импорт завершён</string>
+    <string name="import_done_message">Данные заменены. Резервная копия сохранена:\n%1$s</string>
+    <string name="import_error_title">Ошибка импорта</string>
+    <string name="import_error_message">Импорт не выполнен, данные не изменены.\n%1$s</string>
     <string name="language_region">Язык</string>
     <string name="appearance">Внешний вид</string>
     <string name="card_transparency">Прозрачность карточек</string>
@@ -188,6 +200,7 @@
     <string name="total_records">Всего записей</string>
     <string name="top_actions">Самые активные действия</string>
     <string name="points_by_category">Очки по категориям</string>
+    <string name="points_by_day">Очки по дням месяца</string>
     <string name="loading">Загрузка...</string>
 
 </resources>

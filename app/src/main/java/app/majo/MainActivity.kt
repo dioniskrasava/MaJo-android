@@ -24,6 +24,7 @@ import app.majo.ui.theme.MaJoTheme
 import app.majo.data.local.datastore.SettingsDataStore
 import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
+import app.majo.domain.repository.ImportRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.ui.shared.SharedRecordsViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,6 +55,9 @@ class MainActivity : ComponentActivity() {
     lateinit var actionPeriodRepository: ActionPeriodRepository
 
     @Inject
+    lateinit var importRepository: ImportRepository
+
+    @Inject
     lateinit var settingsDataStore: SettingsDataStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,7 +83,8 @@ class MainActivity : ComponentActivity() {
                     settingsDataStore,
                     actionRepository,
                     recordRepository,
-                    actionPeriodRepository
+                    actionPeriodRepository,
+                    importRepository
                 )
                 val settingsViewModel: SettingsViewModel = viewModel(factory = settingsFactory)
 

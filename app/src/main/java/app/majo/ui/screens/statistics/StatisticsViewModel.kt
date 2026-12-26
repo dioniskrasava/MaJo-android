@@ -57,6 +57,23 @@ class StatisticsViewModel @Inject constructor(
             }
         }
 
+        // Очки по дням текущего месяца (шаг 9, решение №31)
+        val monthCal = Calendar.getInstance().apply { timeInMillis = now }
+        val daysInMonth = monthCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val pointsByDay = mutableMapOf<Int, Double>()
+        records.forEach { record ->
+            if (record.timestamp >= startOfMonth) {
+                val dayCal = Calendar.getInstance().apply { timeInMillis = record.timestamp }
+                val day = dayCal.get(Calendar.DAY_OF_MONTH)
+                // Записи из будущих месяцев (например, перенесённые датой) не берём.
+                if (dayCal.get(Calendar.MONTH) == monthCal.get(Calendar.MONTH) &&
+                    dayCal.get(Calendar.YEAR) == monthCal.get(Calendar.YEAR)
+                ) {
+                    pointsByDay[day] = (pointsByDay[day] ?: 0.0) + record.totalPoints
+                }
+            }
+        }
+
         StatisticsState(
             isLoading = false,
             totalPointsAllTime = totalPointsAll,
@@ -64,7 +81,9 @@ class StatisticsViewModel @Inject constructor(
             totalPointsThisWeek = pointsThisWeek,
             totalRecords = totalRecordsCount,
             topActions = topActions,
-            pointsByCategory = categoryPoints
+            pointsByCategory = categoryPoints,
+            pointsByDay = pointsByDay,
+            daysInMonth = daysInMonth
         )
     }.stateIn(
         scope = viewModelScope,

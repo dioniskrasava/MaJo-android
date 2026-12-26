@@ -1,7 +1,7 @@
 # План реализации (по шагам)
 
 > Составлено 2026-12-01 вечером, по решениям [CONCEPT.md §8.3](CONCEPT.md#83-второй-раунд-вопросов-2026-12-01-вечер).
-> Сверено с кодом коммита `a124394` (шаги 1–7) + шаг 8 в рабочем дереве (2026-12-02). Сборка и тесты проверены: `assembleDebug` и `testDebugUnitTest` проходят на JBR 25 (`-Pkotlin.compiler.execution.strategy=in-process`: путь workspace содержит «Документы», а демон Kotlin теряет его кодировку).
+> Сверено с кодом коммита `a124394` (шаги 1–7) + шаги 8–9 в рабочем дереве (2026-12-26). Шаг 9 (импорт JSON + график очков по дням) сделан 2026-12-26. Сборка и тесты проверены: `assembleDebug` и `testDebugUnitTest` проходят на JBR 25 (`-Pkotlin.compiler.execution.strategy=in-process`: путь workspace содержит «Документы», а демон Kotlin теряет его кодировку).
 > **Статус: шаги 1–7 закоммичены, шаг 8 сделан в рабочем дереве (не закоммичен).** Шаги 1–2 — `84fa741`, шаг 3 — `b640556`, шаг 4 — `9a684b5`, шаг 5 — `0c6a652`, шаг 6 — `2ead39f`, шаг 7 — `a124394`. `assembleDebug` и `testDebugUnitTest` проходят (69 тестов: `DailyProgressTest` 21, `PointsCalculatorTest` 16, `ActionArchiveTest` 6, `ActionOrderTest` 6, `LogsFilterTest` 5, `MatrixCellTest` 5, `HappenedValueTest` 4, `NatureFilterTest` 4, `Migration4To5Test` 1, `ExampleUnitTest` 1). Остальные шаги — по-прежнему план.
 
 Договорённости по работе:

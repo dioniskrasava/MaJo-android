@@ -46,4 +46,12 @@ interface ActionPeriodDao {
 
     @Query("DELETE FROM action_periods WHERE activityId = :activityId")
     suspend fun deleteForActivity(activityId: Long)
+
+    /** Удаляет все периоды — для импорта «замена всего» (решение №27). */
+    @Query("DELETE FROM action_periods")
+    suspend fun deleteAll()
+
+    /** Вставляет периоды с их id — для импорта. */
+    @Insert
+    suspend fun insertAll(periods: List<ActionPeriodEntity>)
 }
