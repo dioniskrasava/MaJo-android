@@ -124,79 +124,84 @@ fun RecordListScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        // Весь контент (дата, итог дня, фильтр, обязательное, записи) — в одном
+        // LazyColumn, чтобы скроллился весь экран. Закреплена только шапка
+        // TopAppBar (название + меню) — она в Scaffold.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(bottom = 80.dp) // Отступ для FAB
         ) {
             // 1. Навигация по датам
-            DateControlBar(
-                currentDayStart = currentDayStart,
-                onPrevClick = {
-                    val newDate = currentDayStart - TimeUnit.DAYS.toMillis(1)
-                    viewModel.goToPreviousDay()               // обновляем VM
-                    sharedViewModel.updateCurrentDayStartMs(newDate) // обновляем shared
-                },
-                onNextClick = {
-                    val now = System.currentTimeMillis().atStartOfDay()
-                    if (currentDayStart < now) {
-                        val newDate = currentDayStart + TimeUnit.DAYS.toMillis(1)
-                        viewModel.goToNextDay()
-                        sharedViewModel.updateCurrentDayStartMs(newDate)
+            item {
+                DateControlBar(
+                    currentDayStart = currentDayStart,
+                    onPrevClick = {
+                        val newDate = currentDayStart - TimeUnit.DAYS.toMillis(1)
+                        viewModel.goToPreviousDay()               // обновляем VM
+                        sharedViewModel.updateCurrentDayStartMs(newDate) // обновляем shared
+                    },
+                    onNextClick = {
+                        val now = System.currentTimeMillis().atStartOfDay()
+                        if (currentDayStart < now) {
+                            val newDate = currentDayStart + TimeUnit.DAYS.toMillis(1)
+                            viewModel.goToNextDay()
+                            sharedViewModel.updateCurrentDayStartMs(newDate)
+                        }
                     }
-                }
-            )
+                )
+            }
 
             // 2. Карточка с итогом за день
-            DaySummaryCard(totalPoints = dayTotalPoints)
+            item { DaySummaryCard(totalPoints = dayTotalPoints) }
 
             // 3. Общий фильтр природы (шаг 4): один на всё приложение, выбор запоминается
-            NatureFilterRow(
-                selected = natureFilter,
-                onSelect = { settingsViewModel.onEvent(SettingsEvent.NatureFilterChanged(it)) }
-            )
+            item {
+                NatureFilterRow(
+                    selected = natureFilter,
+                    onSelect = { settingsViewModel.onEvent(SettingsEvent.NatureFilterChanged(it)) }
+                )
+            }
 
             // 4. Обязательное на сегодня (шаг 8): ежедневные активности и их состояние
-            DailyRequiredCard(
-                progress = requiredToday,
-                dayStartMs = currentDayStart,
-                onAddClick = onAddRecordClick
-            )
+            item {
+                DailyRequiredCard(
+                    progress = requiredToday,
+                    dayStartMs = currentDayStart,
+                    onAddClick = onAddRecordClick
+                )
+            }
 
             // 5. Список записей
             if (visibleEntries.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        // К7: при фильтре объясняем, что записей такого вида нет;
-                        // «Все» даёт прежний текст «Нет записей за этот день».
-                        text = natureFilter.emptyRecordsForDayText(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(bottom = 80.dp) // Отступ для FAB
-                ) {
-                    items(visibleEntries) { entry ->
-                        val record = entry.key
-                        val action = entry.value
-                        RecordItem(
-                            record = record,
-                            action = action,
-                            useColors = settingsState.useActionColors,   // передаём флаг
-                            cardAlpha = settingsState.cardAlpha,
-                            onClick = { onRecordClick(record.id) }
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillParentMaxHeight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            // К7: при фильтре объясняем, что записей такого вида нет;
+                            // «Все» даёт прежний текст «Нет записей за этот день».
+                            text = natureFilter.emptyRecordsForDayText(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+            } else {
+                items(visibleEntries) { entry ->
+                    val record = entry.key
+                    val action = entry.value
+                    RecordItem(
+                        record = record,
+                        action = action,
+                        useColors = settingsState.useActionColors,   // передаём флаг
+                        cardAlpha = settingsState.cardAlpha,
+                        onClick = { onRecordClick(record.id) }
+                    )
                 }
             }
         }
