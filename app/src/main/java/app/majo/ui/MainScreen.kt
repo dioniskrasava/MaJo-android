@@ -1,6 +1,7 @@
 package app.majo.ui
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -178,7 +179,13 @@ fun MainScreen(
         NavHost(
             navController = navController,
             startDestination = Screen.Records.route,
-            modifier = Modifier.padding(innerPadding)
+            // Scaffold уже сдвинул контент своим padding (там высота статус-бара,
+            // нижнего бара и т.д.). consumeWindowInsets гасит эти отступы для
+            // содержимого, иначе TopAppBar каждого экрана добавил бы статус-бар
+            // второй раз — отсюда увеличенный отступ над заголовком.
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
 
             
