@@ -84,11 +84,11 @@ fun ActionCard(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row{
+                // Строка 1: название (+ пометка об архиве).
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = action.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.alignByBaseline()
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     // Архивная активность помечается в списке отдельно: иначе она
                     // выглядит как обычная, а её нет в матрице и выборе записи.
@@ -97,25 +97,29 @@ fun ActionCard(
                         Text(
                             text = stringResource(R.string.archived_badge),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.alignByBaseline()
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(modifier = Modifier.width(7.dp))
-                    Text(
-                        text = "${action.type.toLocalizedString()} • ${action.unit.toLocalizedString()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.alignByBaseline()
-                    )
                 }
                 Spacer(modifier = Modifier.height(1.dp))
+                // Строка 2: тип и единица измерения — отдельной строкой,
+                // чтобы не делили ширину с названием.
                 Text(
-                    text = stringResource(R.string.points_per_unit, action.pointsPerUnit.toString()),
-                    style = MaterialTheme.typography.bodySmall
+                    text = "${action.type.toLocalizedString()} • ${action.unit.toLocalizedString()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(1.dp))
+                // Строка 3: очки за единицу слева, категория справа.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.points_per_unit, action.pointsPerUnit.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CategoryChip(action.category)
+                }
             }
-            CategoryChip(action.category)
             if (showDragHandle) {
                 // Ручка — второй способ начать перетаскивание, без долгого нажатия:
                 // на карточке со скроллом жест «зажать и вести» неочевиден.
