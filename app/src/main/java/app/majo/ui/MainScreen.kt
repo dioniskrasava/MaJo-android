@@ -52,6 +52,7 @@ import app.majo.ui.screens.help_topics.HelpTopicsScreen
 import app.majo.ui.screens.logs.LogsScreen
 import app.majo.ui.screens.logs.LogsViewModel
 import app.majo.ui.screens.logs.LogsViewModelFactory
+import app.majo.ui.screens.notes.NotesScreen
 import app.majo.ui.screens.matrix.MatrixScreen
 import app.majo.ui.screens.matrix.MatrixViewModel
 import app.majo.ui.screens.matrix.MatrixViewModelFactory
@@ -88,8 +89,9 @@ fun MainScreen(
     // Контроллер навигации. Сохраняет стек экранов.
     val navController = rememberNavController()
 
-    // Состояние для отслеживания выбранной вкладки (Records или Activities или Настройки)
-    val navItems = listOf(Screen.Records, Screen.Activities, Screen.Statistics, Screen.Settings)
+    // Вкладки нижнего бара. «Активности» убраны из бара (нужны редко) —
+    // они открываются из настроек, вместо них в баре «Заметки».
+    val navItems = listOf(Screen.Records, Screen.Notes, Screen.Statistics, Screen.Settings)
 
     // НОВЫЙ КОД: Сохраняем только СТРОКУ маршрута, которая поддерживается rememberSaveable.
     var selectedRoute by rememberSaveable { mutableStateOf(Screen.Records.route) } 
@@ -218,7 +220,8 @@ fun MainScreen(
                     onItemClick = { id ->
                         navController.navigate("editActivity/$id")
                     },
-                    onNavigateToAddActivity = { navController.navigate("addActivity") }
+                    onNavigateToAddActivity = { navController.navigate("addActivity") },
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 
@@ -260,7 +263,8 @@ fun MainScreen(
                     onLanguageChange = {
                         context.findActivity().recreate()   // перезапуск после сохранения языка
                     },
-                    onNavigateToHelp = { navController.navigate("help_topics") }
+                    onNavigateToHelp = { navController.navigate("help_topics") },
+                    onNavigateToActivities = { navController.navigate(Screen.Activities.route) }
                 )
             }
 
@@ -324,6 +328,11 @@ fun MainScreen(
                     },
                     onNavigateBack = { navController.popBackStack() }
                 )
+            }
+
+            // МАРШРУТ: Заметки (заглушка, вкладка нижнего бара)
+            composable(Screen.Notes.route) {
+                NotesScreen()
             }
 
             // В MainScreen, внутри NavHost, после composable(Screen.Logs.route) добавить:

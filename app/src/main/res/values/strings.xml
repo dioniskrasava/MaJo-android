@@ -3,11 +3,15 @@
     <!-- Основные экраны -->
     <string name="records_title">Записи</string>
     <string name="activities_title">Активности</string>
+    <string name="notes_title">Заметки</string>
     <string name="settings_title">Настройки</string>
     <string name="add_record_title">Добавить запись</string>
     <string name="edit_record_title">Редактировать запись</string>
     <string name="add_activity_title">Новый тип</string>
     <string name="edit_activity_title">Редактировать активность</string>
+
+    <!-- Секция настроек «Данные приложения» -->
+    <string name="app_data_section">Данные приложения</string>
 
     <!-- Текст на экране записей -->
     <string name="journal">Журнал</string>

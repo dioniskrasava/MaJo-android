@@ -2,11 +2,15 @@
     <string name="app_name">MaJo</string>
     <string name="records_title">Records</string>
     <string name="activities_title">Activities</string>
+    <string name="notes_title">Notes</string>
     <string name="settings_title">Settings</string>
     <string name="add_record_title">Add Record</string>
     <string name="edit_record_title">Edit Record</string>
     <string name="add_activity_title">New Activity</string>
     <string name="edit_activity_title">Edit Activity</string>
+
+    <!-- Settings section "App data" -->
+    <string name="app_data_section">App data</string>
     <string name="journal">Journal</string>
     <string name="no_records_for_day">No records for this day</string>
     <string name="total_for_day">Total for day</string>

@@ -37,7 +37,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel,
     onLanguageChange: () -> Unit,
-    onNavigateToHelp: () -> Unit
+    onNavigateToHelp: () -> Unit,
+    onNavigateToActivities: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
@@ -102,6 +103,14 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
+            // Секция: Данные приложения (наверх: то, что раньше было вкладкой «Активности»)
+            SettingsSection(title = stringResource(R.string.app_data_section)) {
+                SettingsButtonItem(
+                    title = stringResource(R.string.activities_title),
+                    onClick = { onNavigateToActivities() }
+                )
+            }
+
             // Секция: Язык и регион
             SettingsSection(title = stringResource(R.string.language_region)) {
                 DropdownField(

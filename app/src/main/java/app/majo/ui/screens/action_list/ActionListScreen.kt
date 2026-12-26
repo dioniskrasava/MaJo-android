@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -61,7 +62,8 @@ fun ActionListScreen(
     viewModel: ActionListViewModel,
     settingsViewModel: SettingsViewModel,
     onItemClick: (Long) -> Unit,
-    onNavigateToAddActivity: () -> Unit // <-- NEW: Добавляем обработчик
+    onNavigateToAddActivity: () -> Unit, // <-- NEW: Добавляем обработчик
+    onNavigateBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     val settingsState by settingsViewModel.state.collectAsState()
@@ -85,6 +87,14 @@ fun ActionListScreen(
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.activity_types)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back)
+                        )
+                    }
+                },
                 actions = {
                     // Кнопка: Создание новой активности (Добавить тип)
                     IconButton(onClick = onNavigateToAddActivity) {

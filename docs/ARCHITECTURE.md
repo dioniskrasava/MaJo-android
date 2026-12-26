@@ -105,12 +105,13 @@
 
 ## 4. Навигация
 
-Единственный `NavHost` — `ui/MainScreen.kt`, `startDestination = Screen.Records.route`. Нижний бар переключает 4 вкладки с `popUpTo(startDestination){saveState=true}`, `launchSingleTop`, `restoreState`.
+Единственный `NavHost` — `ui/MainScreen.kt`, `startDestination = Screen.Records.route`. Нижний бар переключает 4 вкладки (`records`, `notes`, `statistics`, `settings`) с `popUpTo(startDestination){saveState=true}`, `launchSingleTop`, `restoreState`. `activities` вкладкой больше не является: экран открывается из настройки «Данные приложения» и лежит в бэкстеке над `settings`.
 
 | Маршрут | Аргументы | Composable | ViewModel | Способ создания |
 |---|---|---|---|---|
 | `records` (`Screen.Records`) | — | `RecordListScreen` (+ `DailyRequiredCard`, шаг 8) | `RecordListViewModel` | `hiltViewModel()` |
-| `activities` (`Screen.Activities`) | — | `ActionListScreen` | `ActionListViewModel` | фабрика |
+| `activities` (`Screen.Activities`) | — | `ActionListScreen` (открывается из настроек) | `ActionListViewModel` | фабрика |
+| `notes` (`Screen.Notes`) | — | `NotesScreen` (заглушка) | — | — |
 | `addActivity` | — | `AddActivityScreen(actionId=null)` | `AddActionViewModel` | фабрика |
 | `editActivity/{id}` | `id: Long` | `AddActivityScreen(actionId=id)` | `AddActionViewModel` | фабрика |
 | `settings` | — | `SettingsScreen` | внешний `SettingsViewModel` | из `MainActivity` |
@@ -126,8 +127,8 @@
 
 Особенности:
 
-- Часть маршрутов объявлена в `Screen` (`Records`, `Activities`, `Settings`, `Logs`, `Statistics`), часть — литералами строк. `Screen.AddRecord`/`Screen.AddActivity` объявлены, но не используются.
-- `navItems` для нижнего бара — 4 элемента; `Logs` и `Matrix` доступны только из меню «⋮» на экране «Журнал».
+- Часть маршрутов объявлена в `Screen` (`Records`, `Notes`, `Activities`, `Settings`, `Logs`, `Statistics`), часть — литералами строк. `Screen.AddRecord`/`Screen.AddActivity` объявлены, но не используются.
+- `navItems` для нижнего бара — 4 элемента (`Records`, `Notes`, `Statistics`, `Settings`); `Activities` открывается из настроек, `Logs` и `Matrix` — только из меню «⋮» на экране «Журнал».
 - Аргументы «-1L» означают «не задан»; `LaunchedEffect` в `add_record` вызывает `updateTimestamp`/`selectActionById` только при `!= -1L`.
 - Переход из матрицы: клик по **непустой** ячейке → диалог «Записи за день» (`MatrixDayRecordsDialog`), из него `edit_record/{id}` конкретной записи или `add_record?selectedDate=...&activityId=...`; клик по **пустой** — для BINARY/вредного диалог «Да/Нет/Случилось/Стандартный вход», для остальных сразу `add_record?...` (шаг 6).
 

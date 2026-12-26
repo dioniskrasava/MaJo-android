@@ -20,17 +20,20 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 │     ├── ⋮ Матрица     → MatrixScreen → MatrixSettingsScreen → TickerSettingsScreen
 │     ├── запись        → AddRecordScreen (add_record / edit_record)
 │     └── FAB +         → AddRecordScreen
-├── activities   → ActionListScreen        «Активности» (вкладка)
+├── notes        → NotesScreen             «Заметки» (вкладка, заглушка)
+├── activities   → ActionListScreen        «Активности» (из настроек)
 │     ├── карточка      → AddActivityScreen (editActivity/{id})
 │     └── +             → AddActivityScreen (addActivity)
 ├── statistics   → StatisticsScreen        «Статистика» (вкладка)
 └── settings     → SettingsScreen          «Настройки» (вкладка)
+      ├── Активности    → ActionListScreen (см. выше)
       └── Справка      → HelpTopicsScreen → HelpDetailScreen
 ```
 
 | Экран | Файлы | ViewModel | Состояние |
 |---|---|---|---|
 | Журнал | `screens/record_list/RecordListScreen.kt`, `RecordListViewModel.kt` | `RecordListViewModel` (`@HiltViewModel`) | `StateFlow<Map<ActionRecord, Action?>>`, `StateFlow<Long>`, `StateFlow<List<Action>>` (`dailyActions`), `StateFlow<List<ActionRecord>>` (`dayRecords`) — шаг 8 |
+| Заметки | `screens/notes/NotesScreen.kt` | — | нет, заглушка |
 | Активности | `screens/action_list/*` | `ActionListViewModel` | `ActionListState(actions, isLoading, error)` |
 | Активность (форма) | `screens/add_action/*` | `AddActionViewModel` | `AddActionState` |
 | Запись (форма) | `screens/add_record/*` | `AddRecordViewModel` | набор `StateFlow`: activities, selectedAction, recordValue, calculatedPoints, timestamp, isEditMode… |
@@ -93,11 +96,11 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 
 ---
 
-## 2. Активности (`activities`)
+## 2. Активности (`activities`, открывается из настроек)
 
 **Файлы:** `screens/action_list/ActionListScreen.kt`, `ActionListViewModel.kt`, `ActionListState.kt`, `ActionListEvent.kt`, `ActionListViewModelFactory.kt`, `ActivityReorderList.kt`, `ActionReorderState.kt`; карточка — `ui/components/ActionCard.kt`; правила порядка — `domain/model/action/ActionOrder.kt`.
 
-**Что делает:** список всех активностей в **ручном порядке** (`sortOrder`, затем `createdAt DESC`), кнопка «добавить тип» в `TopAppBar`, переход на редактирование по клику, перетаскивание карточек (шаг 7).
+**Что делает:** список всех активностей в **ручном порядке** (`sortOrder`, затем `createdAt DESC`), кнопка «добавить тип» в `TopAppBar`, переход на редактирование по клику, перетаскивание карточек (шаг 7). Вкладкой нижнего бара экран больше не является: он открывается пунктом «Активности» в секции настроек «Данные приложения», кнопка «назад» в `TopAppBar` возвращает в настройки.
 
 **UI:** `NatureFilterRow` сверху (общий фильтр, шаг 4), под ним два `FilterChip` **«Активные / Архив»** (шаг 5), затем `LazyColumn` из `ActionCard` — иконка по типу, название (+ пометка «в архиве» у архивной), `тип • единица`, «Очков за единицу: N», чип категории, ручка перетаскивания `DragIndicator` справа. Цвет фона — из `getColorByName(action.color)` с альфой `cardAlpha`, если включён `useActionColors`. Пустой список при фильтре объясняется текстом («Вредных привычек нет»).
 
@@ -289,10 +292,11 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 
 **Секции:**
 
-1. **Язык** — `DropdownField` `ru`/`en`; смена → `SettingsEvent.LanguageChanged` → DataStore → `context.findActivity().recreate()`.
-2. **Внешний вид** — акцентный цвет (4 варианта), тёмная тема, «использовать пользовательские цвета активностей», слайдер прозрачности карточек 10–100 %.
-3. **Данные** — «Экспортировать данные в JSON» (SAF `CreateDocument`, файл `majo_export.json`).
-4. **О приложении** — «Справка».
+1. **Данные приложения** (сверху) — «Активности» → `navController.navigate(Screen.Activities.route)`; раньше этот экран был вкладкой нижнего бара.
+2. **Язык** — `DropdownField` `ru`/`en`; смена → `SettingsEvent.LanguageChanged` → DataStore → `context.findActivity().recreate()`.
+3. **Внешний вид** — акцентный цвет (4 варианта), тёмная тема, «использовать пользовательские цвета активностей», слайдер прозрачности карточек 10–100 %.
+4. **Данные** — «Экспортировать данные в JSON» (SAF `CreateDocument`, файл `majo_export.json`).
+5. **О приложении** — «Справка».
 
 **Вспомогательные компоненты** (в этом же файле, кандидаты на вынос): `SettingsSection`, `SettingsSwitchItem`, `SettingsSliderItem`, `SettingsButtonItem`.
 
