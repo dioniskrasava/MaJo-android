@@ -29,6 +29,10 @@
     <string name="list_notes_count">Заметок в списке: %1$d</string>
     <string name="list_delete_nonempty">Заметок: %1$d. Они будут перенесены во «Входящий». Удалить список?</string>
     <string name="list_delete_double">Точно удалить список?</string>
+    <string name="notes_archive">Архив</string>
+    <string name="notes_archive_action">В архив</string>
+    <string name="notes_unarchive">Вернуть</string>
+    <string name="notes_delete_title">Удалить заметку?</string>
     <string name="settings_title">Настройки</string>
     <string name="add_record_title">Добавить запись</string>
     <string name="edit_record_title">Редактировать запись</string>

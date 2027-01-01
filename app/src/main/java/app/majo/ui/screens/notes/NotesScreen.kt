@@ -1,8 +1,8 @@
 package app.majo.ui.screens.notes
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,13 +46,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.majo.R
 import app.majo.domain.model.note.Note
 import app.majo.domain.model.note.NoteList
+import app.majo.domain.repository.NoteRepository
 
 /**
  * Экран «Заметки» — вкладка нижнего бара.
@@ -64,7 +64,7 @@ import app.majo.domain.model.note.NoteList
  * @param onCreateNote Открыть форму создания: список и тип приходят из FAB.
  * @param onOpenNote Открыть форму редактирования по тапу на заметку.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NotesScreen(
     viewModel: NotesViewModel,
@@ -83,6 +83,15 @@ fun NotesScreen(
     var deleteStep1 by remember { mutableStateOf<NoteList?>(null) }
     var deleteStep2 by remember { mutableStateOf<NoteList?>(null) }
     var listInputText by remember { mutableStateOf("") }
+    var noteMenuTarget by remember { mutableStateOf<Note?>(null) }
+    var deleteNoteTarget by remember { mutableStateOf<Note?>(null) }
+
+    // Цель для новой заметки: в разделе «Архив» создаём во «Входящем».
+    val createInto = if (selectedListId == NotesViewModel.ARCHIVE_VIEW) {
+        NoteRepository.INBOX_LIST_ID
+    } else {
+        selectedListId
+    }
 
     Scaffold(
         topBar = {
@@ -101,14 +110,16 @@ fun NotesScreen(
                             icon = Icons.Filled.StickyNote2
                         ) {
                             dialOpen = false
-                            onCreateNote(selectedListId, false)
+                            viewModel.selectList(createInto)
+                            onCreateNote(createInto, false)
                         }
                         NoteDialItem(
                             label = stringResource(R.string.notes_fab_task),
                             icon = Icons.Filled.CheckCircle
                         ) {
                             dialOpen = false
-                            onCreateNote(selectedListId, true)
+                            viewModel.selectList(createInto)
+                            onCreateNote(createInto, true)
                         }
                         NoteDialItem(
                             label = stringResource(R.string.notes_fab_list),
@@ -143,8 +154,11 @@ fun NotesScreen(
             // и долгому нажатию.
             if (lists.isNotEmpty()) {
                 ScrollableTabRow(
-                    selectedTabIndex = lists.indexOfFirst { it.id == selectedListId }
-                        .coerceAtLeast(0)
+                    selectedTabIndex = if (selectedListId == NotesViewModel.ARCHIVE_VIEW) {
+                        lists.size
+                    } else {
+                        lists.indexOfFirst { it.id == selectedListId }.coerceAtLeast(0)
+                    }
                 ) {
                     lists.forEach { list ->
                         Tab(
@@ -161,17 +175,27 @@ fun NotesScreen(
                                     },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    // Долгое нажатие — управление списком;
-                                    // системный «Входящий» не управляется.
-                                    modifier = Modifier.pointerInput(list.id) {
-                                        detectTapGestures(onLongPress = {
+                                    // Тап — выбор вкладки, долгое нажатие —
+                                    // управление списком. combinedClickable
+                                    // делит короткое/долгое нажатие штатно
+                                    // (сырой detectTapGestures поглощал тапы
+                                    // и вкладка «моргала»).
+                                    modifier = Modifier.combinedClickable(
+                                        onClick = { viewModel.selectList(list.id) },
+                                        onLongClick = {
                                             if (!list.isSystem) manageTarget = list
-                                        })
-                                    }
+                                        }
+                                    )
                                 )
                             }
                         )
                     }
+                    // Раздел «Архив» — в конце ряда вкладок.
+                    Tab(
+                        selected = selectedListId == NotesViewModel.ARCHIVE_VIEW,
+                        onClick = { viewModel.selectList(NotesViewModel.ARCHIVE_VIEW) },
+                        text = { Text(stringResource(R.string.notes_archive)) }
+                    )
                 }
             }
 
@@ -190,7 +214,8 @@ fun NotesScreen(
                     items(notes, key = { it.id }) { note ->
                         NoteRow(
                             note = note,
-                            onClick = { onOpenNote(note.id) }
+                            onClick = { onOpenNote(note.id) },
+                            onLongClick = { noteMenuTarget = note }
                         )
                     }
                 }
@@ -323,16 +348,75 @@ fun NotesScreen(
             }
         )
     }
+
+    // Меню заметки по долгому нажатию: архив/возврат + удаление.
+    noteMenuTarget?.let { note ->
+        AlertDialog(
+            onDismissRequest = { noteMenuTarget = null },
+            title = {
+                Text(note.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = {
+                        if (note.isArchived) {
+                            viewModel.unarchiveNote(note.id)
+                        } else {
+                            viewModel.archiveNote(note.id)
+                        }
+                        noteMenuTarget = null
+                    }) {
+                        Text(
+                            stringResource(
+                                if (note.isArchived) R.string.notes_unarchive
+                                else R.string.notes_archive_action
+                            )
+                        )
+                    }
+                    TextButton(onClick = {
+                        deleteNoteTarget = note
+                        noteMenuTarget = null
+                    }) { Text(stringResource(R.string.delete)) }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { noteMenuTarget = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Удаление заметки — через подтверждение, без корзины (ответ №14).
+    deleteNoteTarget?.let { note ->
+        AlertDialog(
+            onDismissRequest = { deleteNoteTarget = null },
+            title = { Text(stringResource(R.string.notes_delete_title)) },
+            text = { Text(note.text, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteNote(note.id)
+                    deleteNoteTarget = null
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteNoteTarget = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
 }
 
-/** Карточка заметки в одну строку (по ответу №5). */
+/** Карточка заметки: тап — редактирование, долгое нажатие — меню (этап 4). */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NoteRow(note: Note, onClick: () -> Unit) {
+private fun NoteRow(note: Note, onClick: () -> Unit, onLongClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Text(
             text = note.text,

@@ -18,6 +18,9 @@ interface NoteRepository {
     /** Заметки списка: не в архиве, закреплённые сверху, новые ниже. */
     fun getNotesForList(listId: Long): Flow<List<Note>>
 
+    /** Архивные заметки всех списков. */
+    fun getArchivedNotes(): Flow<List<Note>>
+
     suspend fun getListById(id: Long): NoteList?
 
     suspend fun insertList(list: NoteList): Long
@@ -29,6 +32,12 @@ interface NoteRepository {
     suspend fun insert(note: Note): Long
 
     suspend fun update(note: Note)
+
+    /** Отправить заметку в архив или вернуть из него. */
+    suspend fun setArchived(id: Long, archived: Boolean)
+
+    /** Удалить заметку навсегда (UI спрашивает подтверждение, корзины нет). */
+    suspend fun deleteNote(id: Long)
 
     /**
      * Удаляет список: его заметки сначала переносятся во «Входящий»

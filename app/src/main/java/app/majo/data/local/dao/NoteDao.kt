@@ -17,6 +17,10 @@ interface NoteDao {
     )
     fun getByList(listId: Long): Flow<List<NoteEntity>>
 
+    /** Архивные заметки всех списков — раздел «Архив». */
+    @Query("SELECT * FROM notes WHERE isArchived = 1 ORDER BY createdAt DESC")
+    fun getArchived(): Flow<List<NoteEntity>>
+
     @Query("SELECT * FROM notes WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): NoteEntity?
 
@@ -29,4 +33,10 @@ interface NoteDao {
     /** Переносит все заметки из одного списка в другой (при удалении списка). */
     @Query("UPDATE notes SET listId = :toListId WHERE listId = :fromListId")
     suspend fun moveToList(fromListId: Long, toListId: Long)
+
+    @Query("UPDATE notes SET isArchived = :archived WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun delete(id: Long)
 }

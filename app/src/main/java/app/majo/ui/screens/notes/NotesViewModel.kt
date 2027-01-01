@@ -31,9 +31,12 @@ class NotesViewModel @Inject constructor(
     private val _selectedListId = MutableStateFlow(NoteRepository.INBOX_LIST_ID)
     val selectedListId: StateFlow<Long> = _selectedListId
 
-    /** Заметки выбранного списка. */
+    /** Заметки выбранного списка или все архивные — в разделе «Архив». */
     val notes: StateFlow<List<Note>> = _selectedListId
-        .flatMapLatest { id -> noteRepository.getNotesForList(id) }
+        .flatMapLatest { id ->
+            if (id == ARCHIVE_VIEW) noteRepository.getArchivedNotes()
+            else noteRepository.getNotesForList(id)
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun selectList(id: Long) {
@@ -63,5 +66,25 @@ class NotesViewModel @Inject constructor(
         viewModelScope.launch {
             noteRepository.deleteList(id)
         }
+    }
+
+    fun archiveNote(id: Long) {
+        viewModelScope.launch { noteRepository.setArchived(id, true) }
+    }
+
+    fun unarchiveNote(id: Long) {
+        viewModelScope.launch { noteRepository.setArchived(id, false) }
+    }
+
+    fun deleteNote(id: Long) {
+        viewModelScope.launch { noteRepository.deleteNote(id) }
+    }
+
+    companion object {
+        /**
+         * Значение выбранного «списка», означающее раздел «Архив»:
+         * показываются архивные заметки всех списков.
+         */
+        const val ARCHIVE_VIEW = -1L
     }
 }

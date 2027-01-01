@@ -22,6 +22,9 @@ class NoteRepositoryImpl @Inject constructor(
     override fun getNotesForList(listId: Long): Flow<List<Note>> =
         noteDao.getByList(listId).map { list -> list.map { it.toDomain() } }
 
+    override fun getArchivedNotes(): Flow<List<Note>> =
+        noteDao.getArchived().map { list -> list.map { it.toDomain() } }
+
     override suspend fun getListById(id: Long): NoteList? =
         noteListDao.getById(id)?.toDomain()
 
@@ -39,6 +42,12 @@ class NoteRepositoryImpl @Inject constructor(
 
     override suspend fun update(note: Note) =
         noteDao.update(note.toEntity())
+
+    override suspend fun setArchived(id: Long, archived: Boolean) =
+        noteDao.setArchived(id, archived)
+
+    override suspend fun deleteNote(id: Long) =
+        noteDao.delete(id)
 
     override suspend fun deleteList(id: Long) {
         // Системный «Входящий» не удаляется — страховка на случай, если
