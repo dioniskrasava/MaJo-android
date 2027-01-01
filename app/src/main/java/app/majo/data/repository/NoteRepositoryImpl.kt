@@ -49,6 +49,12 @@ class NoteRepositoryImpl @Inject constructor(
     override suspend fun deleteNote(id: Long) =
         noteDao.delete(id)
 
+    override suspend fun getAllListsSync(): List<NoteList> =
+        noteListDao.getAllListsSync().map { it.toDomain() }
+
+    override suspend fun getAllNotesSync(): List<Note> =
+        noteDao.getAllNotesSync().map { it.toDomain() }
+
     override suspend fun deleteList(id: Long) {
         // Системный «Входящий» не удаляется — страховка на случай, если
         // UI-проверка будет обойдена.

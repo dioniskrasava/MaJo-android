@@ -1,5 +1,7 @@
 package app.majo.domain.model.note
 
+import kotlinx.serialization.Serializable
+
 /**
  * Заметка — короткая запись на экране «Заметки».
  *
@@ -18,6 +20,7 @@ package app.majo.domain.model.note
  * @property isPinned Закреплена сверху списка.
  * @property isArchived В архиве (отработано, но нужно для истории).
  */
+@Serializable
 data class Note(
     val id: Long = 0,
     val listId: Long,

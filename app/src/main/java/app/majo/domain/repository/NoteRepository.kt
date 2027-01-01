@@ -39,6 +39,12 @@ interface NoteRepository {
     /** Удалить заметку навсегда (UI спрашивает подтверждение, корзины нет). */
     suspend fun deleteNote(id: Long)
 
+    /** Все списки синхронно — для экспорта. */
+    suspend fun getAllListsSync(): List<NoteList>
+
+    /** Все заметки синхронно — для экспорта. */
+    suspend fun getAllNotesSync(): List<Note>
+
     /**
      * Удаляет список: его заметки сначала переносятся во «Входящий»
      * (история не теряется), затем удаляется сам список.

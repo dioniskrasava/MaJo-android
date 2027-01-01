@@ -31,4 +31,15 @@ interface NoteListDao {
 
     @Query("DELETE FROM note_lists WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** Удалить все списки — для импорта «замена всего» (решение №27). */
+    @Query("DELETE FROM note_lists")
+    suspend fun deleteAll()
+
+    /** Вставляет списки с их id — для импорта. */
+    @Insert
+    suspend fun insertAll(lists: List<NoteListEntity>)
+
+    @Query("SELECT * FROM note_lists ORDER BY id ASC")
+    suspend fun getAllListsSync(): List<NoteListEntity>
 }

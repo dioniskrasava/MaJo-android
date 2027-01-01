@@ -7,6 +7,7 @@ import app.majo.domain.model.action.NatureFilter
 import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.ImportRepository
+import app.majo.domain.repository.NoteRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.domain.service.ExportService
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,7 @@ class SettingsViewModel(
     private val actionRepository: ActionRepository,
     private val recordRepository: RecordRepository,
     private val actionPeriodRepository: ActionPeriodRepository,
+    private val noteRepository: NoteRepository,
     private val importRepository: ImportRepository
 ) : ViewModel() {
 
@@ -181,8 +183,10 @@ class SettingsViewModel(
             val actions = actionRepository.getAllActionsSync()
             val records = recordRepository.getAllRecordsSync()
             val periods = actionPeriodRepository.getAllSync()
+            val noteLists = noteRepository.getAllListsSync()
+            val notes = noteRepository.getAllNotesSync()
             val json = withContext(Dispatchers.IO) {
-                ExportService.exportToJson(actions, records, periods)
+                ExportService.exportToJson(actions, records, periods, noteLists, notes)
             }
             withContext(Dispatchers.Main) {
                 onResult(json)
@@ -206,7 +210,9 @@ class SettingsViewModel(
                     val current = ExportService.exportToJson(
                         actionRepository.getAllActionsSync(),
                         recordRepository.getAllRecordsSync(),
-                        actionPeriodRepository.getAllSync()
+                        actionPeriodRepository.getAllSync(),
+                        noteRepository.getAllListsSync(),
+                        noteRepository.getAllNotesSync()
                     )
                     backupDir.mkdirs()
                     val backupFile = File(backupDir, "majo_backup_${System.currentTimeMillis()}.json")

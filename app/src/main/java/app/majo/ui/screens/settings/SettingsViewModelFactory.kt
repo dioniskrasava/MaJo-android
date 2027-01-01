@@ -6,6 +6,7 @@ import app.majo.data.local.datastore.SettingsDataStore
 import app.majo.domain.repository.ActionPeriodRepository
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.ImportRepository
+import app.majo.domain.repository.NoteRepository
 import app.majo.domain.repository.RecordRepository
 
 class SettingsViewModelFactory(
@@ -13,6 +14,7 @@ class SettingsViewModelFactory(
     private val actionRepository: ActionRepository,
     private val recordRepository: RecordRepository,
     private val actionPeriodRepository: ActionPeriodRepository,
+    private val noteRepository: NoteRepository,
     private val importRepository: ImportRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
@@ -23,6 +25,7 @@ class SettingsViewModelFactory(
                 actionRepository,
                 recordRepository,
                 actionPeriodRepository,
+                noteRepository,
                 importRepository
             ) as T
         }

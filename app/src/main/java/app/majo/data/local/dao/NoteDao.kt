@@ -39,4 +39,15 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** Удалить все заметки — для импорта «замена всего» (решение №27). */
+    @Query("DELETE FROM notes")
+    suspend fun deleteAll()
+
+    /** Вставляет заметки с их id — для импорта. */
+    @Insert
+    suspend fun insertAll(notes: List<NoteEntity>)
+
+    @Query("SELECT * FROM notes")
+    suspend fun getAllNotesSync(): List<NoteEntity>
 }
