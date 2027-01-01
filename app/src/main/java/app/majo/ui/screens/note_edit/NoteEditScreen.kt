@@ -55,6 +55,7 @@ import java.util.Date
  * @param noteId id заметки или null — режим создания.
  * @param defaultListId список, из которого открыли создание.
  * @param defaultIsTask тип при создании; при редактировании берётся из заметки.
+ * @param parentId родительская задача для подзадачи; null — заметка верхнего уровня.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,12 +65,13 @@ fun NoteEditScreen(
     noteId: Long?,
     defaultListId: Long,
     defaultIsTask: Boolean,
+    parentId: Long?,
     onSaved: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
 
-    LaunchedEffect(noteId, defaultListId, defaultIsTask) {
-        viewModel.load(noteId, defaultListId, defaultIsTask)
+    LaunchedEffect(noteId, defaultListId, defaultIsTask, parentId) {
+        viewModel.load(noteId, defaultListId, defaultIsTask, parentId)
     }
 
     // Одноразовое событие «сохранено» → назад (как на экране активности).

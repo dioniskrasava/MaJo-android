@@ -22,6 +22,7 @@ data class NoteEditState(
     val text: String = "",
     val description: String = "",
     val listId: Long = NoteRepository.INBOX_LIST_ID,
+    val parentId: Long? = null,
     val deadline: Long? = null,
     val plannedMinutes: String = "",
     val activityId: Long? = null,
@@ -73,9 +74,11 @@ class NoteEditViewModel @Inject constructor(
     }
 
     /** Один раз при открытии экрана: заполнить форму из заметки или дефолтами. */
-    fun load(noteId: Long?, defaultListId: Long, isTask: Boolean) {
+    fun load(noteId: Long?, defaultListId: Long, isTask: Boolean, parentId: Long?) {
         if (noteId == null) {
-            _state.update { it.copy(listId = defaultListId, isTask = isTask) }
+            _state.update {
+                it.copy(listId = defaultListId, isTask = isTask, parentId = parentId)
+            }
             return
         }
         viewModelScope.launch {
@@ -88,6 +91,7 @@ class NoteEditViewModel @Inject constructor(
                     text = note.text,
                     description = note.description,
                     listId = note.listId,
+                    parentId = note.parentId,
                     deadline = note.deadline,
                     plannedMinutes = note.plannedMinutes?.toString() ?: "",
                     activityId = note.activityId
@@ -142,6 +146,7 @@ class NoteEditViewModel @Inject constructor(
                 noteRepository.insert(
                     Note(
                         listId = s.listId,
+                        parentId = s.parentId,
                         isTask = s.isTask,
                         text = s.text.trim(),
                         description = s.description.trim(),

@@ -36,6 +36,9 @@ object PreferencesKeys {
      * можно было добавить без миграции настроек.
      */
     val NATURE_FILTER = stringPreferencesKey("nature_filter")
+
+    /** Максимум закреплённых заметок на экране «Заметки» (настройка подприложения). */
+    val NOTES_MAX_PINS = intPreferencesKey("notes_max_pins")
 }
 
 class SettingsDataStore(private val context: Context) {
@@ -140,6 +143,17 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setAutoFilledTickersDone(done: Boolean) {
         context.dataStore.edit { settings ->
             settings[PreferencesKeys.AUTO_FILLED_TICKERS_DONE] = done
+        }
+    }
+
+    /** Максимум закреплённых заметок; по умолчанию 3 (ответ №8). */
+    suspend fun getNotesMaxPins(): Int = context.dataStore.data.map { preferences ->
+        preferences[PreferencesKeys.NOTES_MAX_PINS] ?: 3
+    }.first()
+
+    suspend fun setNotesMaxPins(count: Int) {
+        context.dataStore.edit { settings ->
+            settings[PreferencesKeys.NOTES_MAX_PINS] = count
         }
     }
 }

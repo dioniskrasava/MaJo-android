@@ -57,6 +57,8 @@ import app.majo.ui.screens.notes.NotesScreen
 import app.majo.ui.screens.notes.NotesViewModel
 import app.majo.ui.screens.note_edit.NoteEditScreen
 import app.majo.ui.screens.note_edit.NoteEditViewModel
+import app.majo.ui.screens.notes_settings.NotesSettingsScreen
+import app.majo.ui.screens.notes_settings.NotesSettingsViewModel
 import app.majo.ui.screens.matrix.MatrixScreen
 import app.majo.ui.screens.matrix.MatrixViewModel
 import app.majo.ui.screens.matrix.MatrixViewModelFactory
@@ -350,26 +352,34 @@ fun MainScreen(
                 NotesScreen(
                     viewModel = vm,
                     onCreateNote = { listId, isTask ->
-                        navController.navigate("note_edit/-1/$listId/$isTask")
+                        navController.navigate("note_edit/-1/$listId/$isTask/0")
                     },
                     onOpenNote = { noteId ->
-                        navController.navigate("note_edit/$noteId/0/false")
+                        navController.navigate("note_edit/$noteId/0/false/0")
+                    },
+                    onCreateSubtask = { parentId, listId ->
+                        navController.navigate("note_edit/-1/$listId/true/$parentId")
+                    },
+                    onOpenSettings = {
+                        navController.navigate("notes_settings")
                     }
                 )
             }
 
-            // МАРШРУТ: создание/редактирование заметки или задачи (этап 3)
+            // МАРШРУТ: создание/редактирование заметки, задачи или подзадачи
             composable(
-                route = "note_edit/{noteId}/{listId}/{isTask}",
+                route = "note_edit/{noteId}/{listId}/{isTask}/{parentId}",
                 arguments = listOf(
                     navArgument("noteId") { type = NavType.LongType },
                     navArgument("listId") { type = NavType.LongType },
-                    navArgument("isTask") { type = NavType.BoolType }
+                    navArgument("isTask") { type = NavType.BoolType },
+                    navArgument("parentId") { type = NavType.LongType }
                 )
             ) { entry ->
                 val noteId = entry.arguments?.getLong("noteId") ?: -1L
                 val listId = entry.arguments?.getLong("listId") ?: 1L
                 val isTask = entry.arguments?.getBoolean("isTask") ?: false
+                val parentId = entry.arguments?.getLong("parentId") ?: 0L
                 val vm: NoteEditViewModel = hiltViewModel()
                 NoteEditScreen(
                     viewModel = vm,
@@ -377,6 +387,17 @@ fun MainScreen(
                     noteId = if (noteId >= 0) noteId else null,
                     defaultListId = listId,
                     defaultIsTask = isTask,
+                    parentId = if (parentId > 0) parentId else null,
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+
+            // МАРШРУТ: настройки подприложения «Заметки» (этап 7)
+            composable("notes_settings") {
+                val vm: NotesSettingsViewModel = hiltViewModel()
+                NotesSettingsScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() },
                     onSaved = { navController.popBackStack() }
                 )
             }

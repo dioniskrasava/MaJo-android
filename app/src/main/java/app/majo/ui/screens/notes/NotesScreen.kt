@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -31,6 +33,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -68,18 +71,23 @@ import app.majo.domain.repository.NoteRepository
  *
  * @param onCreateNote Открыть форму создания: список и тип приходят из FAB.
  * @param onOpenNote Открыть форму редактирования по тапу на заметку.
+ * @param onCreateSubtask Открыть форму создания подзадачи (пункт меню заметки).
+ * @param onOpenSettings Открыть настройки подприложения (значок в шапке).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NotesScreen(
     viewModel: NotesViewModel,
     onCreateNote: (listId: Long, isTask: Boolean) -> Unit,
-    onOpenNote: (noteId: Long) -> Unit
+    onOpenNote: (noteId: Long) -> Unit,
+    onCreateSubtask: (parentId: Long, listId: Long) -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val lists by viewModel.lists.collectAsState()
     val selectedListId by viewModel.selectedListId.collectAsState()
     val notes by viewModel.notes.collectAsState()
     val completionTask by viewModel.completionTask.collectAsState()
+    val maxPins by viewModel.maxPins.collectAsState()
 
     // Состояние FAB-меню и диалогов управления списками (этап 3).
     var dialOpen by remember { mutableStateOf(false) }
@@ -101,7 +109,18 @@ fun NotesScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.notes_title)) })
+            TopAppBar(
+                title = { Text(stringResource(R.string.notes_title)) },
+                actions = {
+                    // Настройки подприложения (пока — лимит закрепов).
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.notes_settings_title)
+                        )
+                    }
+                }
+            )
         },
         floatingActionButton = {
             Column(horizontalAlignment = Alignment.End) {
@@ -213,15 +232,32 @@ fun NotesScreen(
                     Text(stringResource(R.string.notes_empty))
                 }
             } else {
+                // Порядок: корни в порядке запроса (закреплённые сверху),
+                // подзадачи — сразу после родителя, с отступом.
+                val displayNotes = remember(notes) {
+                    val ids = notes.map { it.id }.toSet()
+                    val result = mutableListOf<Pair<Note, Int>>()
+                    fun append(note: Note, depth: Int) {
+                        result.add(note to depth)
+                        notes.filter { it.parentId == note.id }.forEach { append(it, depth + 1) }
+                    }
+                    notes.filter { it.parentId == null || it.parentId !in ids }
+                        .forEach { append(it, 0) }
+                    result
+                }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    items(notes, key = { it.id }) { note ->
+                    items(displayNotes, key = { it.first.id }) { (note, depth) ->
                         NoteRow(
                             note = note,
+                            depth = depth,
                             onClick = { onOpenNote(note.id) },
-                            onLongClick = { noteMenuTarget = note },
+                            onLongClick = {
+                                noteMenuTarget = note
+                                viewModel.refreshMaxPins()
+                            },
                             onCheck = { viewModel.onTaskCheck(note) }
                         )
                     }
@@ -356,36 +392,58 @@ fun NotesScreen(
         )
     }
 
-    // Меню заметки по долгому нажатию: архив/возврат + удаление.
+    // Меню заметки по долгому нажатию (этап 7): закреп, подзадача, архив, удаление.
     noteMenuTarget?.let { note ->
+        val pinnedInList = notes.count { it.isPinned }
         AlertDialog(
             onDismissRequest = { noteMenuTarget = null },
             title = {
                 Text(note.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             },
-            confirmButton = {
-                Row {
-                    TextButton(onClick = {
+            text = {
+                Column {
+                    // Закреп/откреп — только для заметок не в архиве;
+                    // «Закрепить» скрыт, когда лимит исчерпан.
+                    if (!note.isArchived) {
+                        if (note.isPinned) {
+                            MenuAction(stringResource(R.string.notes_unpin)) {
+                                viewModel.unpinNote(note)
+                                noteMenuTarget = null
+                            }
+                        } else if (pinnedInList < maxPins) {
+                            MenuAction(stringResource(R.string.notes_pin)) {
+                                viewModel.pinNote(note)
+                                noteMenuTarget = null
+                            }
+                        }
+                    }
+                    // Подзадача — только у задачи и не из архива.
+                    if (note.isTask && !note.isArchived) {
+                        MenuAction(stringResource(R.string.notes_add_subtask)) {
+                            noteMenuTarget = null
+                            onCreateSubtask(note.id, note.listId)
+                        }
+                    }
+                    MenuAction(
+                        stringResource(
+                            if (note.isArchived) R.string.notes_unarchive
+                            else R.string.notes_archive_action
+                        )
+                    ) {
                         if (note.isArchived) {
                             viewModel.unarchiveNote(note.id)
                         } else {
                             viewModel.archiveNote(note.id)
                         }
                         noteMenuTarget = null
-                    }) {
-                        Text(
-                            stringResource(
-                                if (note.isArchived) R.string.notes_unarchive
-                                else R.string.notes_archive_action
-                            )
-                        )
                     }
-                    TextButton(onClick = {
+                    MenuAction(stringResource(R.string.delete)) {
                         deleteNoteTarget = note
                         noteMenuTarget = null
-                    }) { Text(stringResource(R.string.delete)) }
+                    }
                 }
             },
+            confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { noteMenuTarget = null }) {
                     Text(stringResource(R.string.cancel))
@@ -463,6 +521,7 @@ fun NotesScreen(
 @Composable
 private fun NoteRow(
     note: Note,
+    depth: Int,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onCheck: () -> Unit
@@ -474,7 +533,13 @@ private fun NoteRow(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            // Отступ подзадачи — вправо от родителя.
+            modifier = Modifier.padding(
+                start = 8.dp + 16.dp * depth,
+                end = 8.dp,
+                top = 4.dp,
+                bottom = 4.dp
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Галочка есть только у задач. Снятие галочки пока не поддержано:
@@ -484,6 +549,16 @@ private fun NoteRow(
                     checked = note.isDone,
                     onCheckedChange = { checked -> if (checked) onCheck() }
                 )
+            }
+            // Закреплённая заметка — значок, чтобы было видно, почему она сверху.
+            if (note.isPinned) {
+                Icon(
+                    imageVector = Icons.Filled.PushPin,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(4.dp))
             }
             Text(
                 text = note.text,
@@ -504,6 +579,14 @@ private fun NoteRow(
                 }
             )
         }
+    }
+}
+
+/** Пункт меню заметки — кнопка на всю ширину диалога. */
+@Composable
+private fun MenuAction(label: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text(label)
     }
 }
 

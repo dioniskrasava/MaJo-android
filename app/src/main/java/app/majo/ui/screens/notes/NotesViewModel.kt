@@ -2,6 +2,7 @@ package app.majo.ui.screens.notes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.majo.data.local.datastore.SettingsDataStore
 import app.majo.domain.model.note.Note
 import app.majo.domain.model.note.NoteList
 import app.majo.domain.model.record.ActionRecord
@@ -26,7 +27,8 @@ import javax.inject.Inject
 class NotesViewModel @Inject constructor(
     private val noteRepository: NoteRepository,
     private val actionRepository: ActionRepository,
-    private val recordRepository: RecordRepository
+    private val recordRepository: RecordRepository,
+    private val dataStore: SettingsDataStore
 ) : ViewModel() {
 
     /** Списки заметок — вкладки на экране. */
@@ -84,6 +86,35 @@ class NotesViewModel @Inject constructor(
 
     fun deleteNote(id: Long) {
         viewModelScope.launch { noteRepository.deleteNote(id) }
+    }
+
+    // --- Закреп (этап 7) ---
+
+    /** Максимум закреплённых заметок в списке (настройка подприложения). */
+    private val _maxPins = MutableStateFlow(DEFAULT_MAX_PINS)
+    val maxPins: StateFlow<Int> = _maxPins
+
+    /** Перечитать лимит — вызывается при открытии меню заметки. */
+    fun refreshMaxPins() {
+        viewModelScope.launch {
+            _maxPins.value = dataStore.getNotesMaxPins()
+        }
+    }
+
+    /** Закрепить: не больше лимита закрепов в списке (лимит держит и VM). */
+    fun pinNote(note: Note) {
+        viewModelScope.launch {
+            val pinned = notes.value.count { it.isPinned }
+            if (pinned < _maxPins.value) {
+                noteRepository.update(note.copy(isPinned = true))
+            }
+        }
+    }
+
+    fun unpinNote(note: Note) {
+        viewModelScope.launch {
+            noteRepository.update(note.copy(isPinned = false))
+        }
     }
 
     // --- Выполнение задачи (этап 5) ---
@@ -155,5 +186,8 @@ class NotesViewModel @Inject constructor(
          * показываются архивные заметки всех списков.
          */
         const val ARCHIVE_VIEW = -1L
+
+        /** Дефолт лимита закрепов — до чтения настройки из DataStore. */
+        const val DEFAULT_MAX_PINS = 3
     }
 }
