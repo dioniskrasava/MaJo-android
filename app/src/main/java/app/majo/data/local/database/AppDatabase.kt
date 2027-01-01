@@ -4,9 +4,13 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import app.majo.data.local.ActionEntity
 import app.majo.data.local.ActionPeriodEntity
+import app.majo.data.local.NoteEntity
+import app.majo.data.local.NoteListEntity
 import app.majo.data.local.RecordEntity
 import app.majo.data.local.dao.ActionDao
 import app.majo.data.local.dao.ActionPeriodDao
+import app.majo.data.local.dao.NoteDao
+import app.majo.data.local.dao.NoteListDao
 import app.majo.data.local.dao.RecordDao
 /**
  * Главный класс базы данных приложения, который расширяет [RoomDatabase].
@@ -24,12 +28,17 @@ import app.majo.data.local.dao.RecordDao
  *   снимка полей в записях и периодов жизни.
  * - 5 — природа/сортировка/ежедневность у активности, снимок полей в записи,
  *   таблица `action_periods`, индексы по `records`. Миграция: [AppDatabaseInstance.MIGRATION_4_5].
+ * - 6 — таблицы `notes` и `note_lists` для экрана «Заметки».
+ *   Миграция: [AppDatabaseInstance.MIGRATION_5_6].
  */
 @Database(
     // entities: Список всех классов-сущностей (таблиц) в базе данных.
-    entities = [ActionEntity::class, RecordEntity::class, ActionPeriodEntity::class],
+    entities = [
+        ActionEntity::class, RecordEntity::class, ActionPeriodEntity::class,
+        NoteListEntity::class, NoteEntity::class
+    ],
     // version: Версия базы данных. Должна увеличиваться при изменении схемы (например, добавлении столбца).
-    version = 5
+    version = 6
 )
 abstract class AppDatabase : RoomDatabase() {
 
@@ -48,4 +57,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recordDao(): RecordDao
 
     abstract fun actionPeriodDao(): ActionPeriodDao
+
+    abstract fun noteDao(): NoteDao
+
+    abstract fun noteListDao(): NoteListDao
 }

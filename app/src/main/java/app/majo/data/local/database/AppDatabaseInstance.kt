@@ -61,6 +61,45 @@ object AppDatabaseInstance {
     }
 
     /**
+     * Миграция 5 → 6: экран «Заметки» — таблицы списков и заметок.
+     *
+     * Новые таблицы, существующие не трогаются. Сразу создаётся системный
+     * список «Входящий» (id = 1) — в него попадают заметки по умолчанию.
+     */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS `note_lists` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, " +
+                    "`isSystem` INTEGER NOT NULL)"
+            )
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS `notes` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`listId` INTEGER NOT NULL, " +
+                    "`isTask` INTEGER NOT NULL, " +
+                    "`text` TEXT NOT NULL, " +
+                    "`description` TEXT NOT NULL, " +
+                    "`parentId` INTEGER, " +
+                    "`isDone` INTEGER NOT NULL, " +
+                    "`deadline` INTEGER, " +
+                    "`plannedMinutes` INTEGER, " +
+                    "`actualMinutes` INTEGER, " +
+                    "`activityId` INTEGER, " +
+                    "`isPinned` INTEGER NOT NULL, " +
+                    "`isArchived` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL)"
+            )
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_listId` ON `notes` (`listId`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_parentId` ON `notes` (`parentId`)")
+            database.execSQL(
+                "INSERT INTO `note_lists` (`id`, `name`, `isSystem`) VALUES (1, 'Входящий', 1)"
+            )
+        }
+    }
+
+    /**
      * Предоставляет синглтон-экземпляр [AppDatabase].
      *
      * Если INSTANCE уже существует, он возвращается. В противном случае
@@ -78,7 +117,7 @@ object AppDatabaseInstance {
                 AppDatabase::class.java,
                 "majo_database"
             )
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)   // добавлено
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build().also { db ->
                     INSTANCE = db
                 }

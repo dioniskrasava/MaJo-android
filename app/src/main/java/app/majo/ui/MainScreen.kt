@@ -54,6 +54,9 @@ import app.majo.ui.screens.logs.LogsScreen
 import app.majo.ui.screens.logs.LogsViewModel
 import app.majo.ui.screens.logs.LogsViewModelFactory
 import app.majo.ui.screens.notes.NotesScreen
+import app.majo.ui.screens.notes.NotesViewModel
+import app.majo.ui.screens.note_edit.NoteEditScreen
+import app.majo.ui.screens.note_edit.NoteEditViewModel
 import app.majo.ui.screens.matrix.MatrixScreen
 import app.majo.ui.screens.matrix.MatrixViewModel
 import app.majo.ui.screens.matrix.MatrixViewModelFactory
@@ -128,16 +131,20 @@ fun MainScreen(
     Scaffold(
         // 1. ПЛАВАЮЩАЯ КНОПКА (FAB)
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    navController.navigate("add_record?selectedDate=$currentDayStart")
-                },
-                containerColor = MaterialTheme.colorScheme.primary,
-                elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
-                shape = CircleShape,
-                modifier = Modifier.size(62.dp)
-            ) {
-                Icon(Icons.Filled.Add, stringResource(R.string.add_record_title), modifier = Modifier.size(32.dp))
+            // На вкладке «Заметки» своя кнопка (FAB внутри NotesScreen),
+            // здесь общая не показывается.
+            if (selectedRoute != Screen.Notes.route) {
+                FloatingActionButton(
+                    onClick = {
+                        navController.navigate("add_record?selectedDate=$currentDayStart")
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
+                    shape = CircleShape,
+                    modifier = Modifier.size(62.dp)
+                ) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.add_record_title), modifier = Modifier.size(32.dp))
+                }
             }
         },
 
@@ -337,9 +344,41 @@ fun MainScreen(
                 )
             }
 
-            // МАРШРУТ: Заметки (заглушка, вкладка нижнего бара)
+            // МАРШРУТ: Заметки (вкладка нижнего бара, этап 1–2: списки и заметки)
             composable(Screen.Notes.route) {
-                NotesScreen()
+                val vm: NotesViewModel = hiltViewModel()
+                NotesScreen(
+                    viewModel = vm,
+                    onCreateNote = { listId, isTask ->
+                        navController.navigate("note_edit/-1/$listId/$isTask")
+                    },
+                    onOpenNote = { noteId ->
+                        navController.navigate("note_edit/$noteId/0/false")
+                    }
+                )
+            }
+
+            // МАРШРУТ: создание/редактирование заметки или задачи (этап 3)
+            composable(
+                route = "note_edit/{noteId}/{listId}/{isTask}",
+                arguments = listOf(
+                    navArgument("noteId") { type = NavType.LongType },
+                    navArgument("listId") { type = NavType.LongType },
+                    navArgument("isTask") { type = NavType.BoolType }
+                )
+            ) { entry ->
+                val noteId = entry.arguments?.getLong("noteId") ?: -1L
+                val listId = entry.arguments?.getLong("listId") ?: 1L
+                val isTask = entry.arguments?.getBoolean("isTask") ?: false
+                val vm: NoteEditViewModel = hiltViewModel()
+                NoteEditScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() },
+                    noteId = if (noteId >= 0) noteId else null,
+                    defaultListId = listId,
+                    defaultIsTask = isTask,
+                    onSaved = { navController.popBackStack() }
+                )
             }
 
             // В MainScreen, внутри NavHost, после composable(Screen.Logs.route) добавить:

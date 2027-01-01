@@ -29,4 +29,10 @@ object DatabaseModule {
 
     @Provides
     fun provideActionPeriodDao(database: AppDatabase) = database.actionPeriodDao()
+
+    @Provides
+    fun provideNoteDao(database: AppDatabase) = database.noteDao()
+
+    @Provides
+    fun provideNoteListDao(database: AppDatabase) = database.noteListDao()
 }
