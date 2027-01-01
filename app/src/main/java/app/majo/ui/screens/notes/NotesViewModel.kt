@@ -4,7 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.majo.domain.model.note.Note
 import app.majo.domain.model.note.NoteList
+import app.majo.domain.model.record.ActionRecord
+import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.NoteRepository
+import app.majo.domain.repository.RecordRepository
+import app.majo.domain.service.PointsCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +24,9 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class NotesViewModel @Inject constructor(
-    private val noteRepository: NoteRepository
+    private val noteRepository: NoteRepository,
+    private val actionRepository: ActionRepository,
+    private val recordRepository: RecordRepository
 ) : ViewModel() {
 
     /** Списки заметок — вкладки на экране. */
@@ -78,6 +84,69 @@ class NotesViewModel @Inject constructor(
 
     fun deleteNote(id: Long) {
         viewModelScope.launch { noteRepository.deleteNote(id) }
+    }
+
+    // --- Выполнение задачи (этап 5) ---
+
+    /** Задача, для которой открыт диалог подтверждения времени. */
+    private val _completionTask = MutableStateFlow<Note?>(null)
+    val completionTask: StateFlow<Note?> = _completionTask
+
+    /** Галочка на задаче: открыть диалог подтверждения (только невыполненной). */
+    fun onTaskCheck(note: Note) {
+        if (!note.isTask || note.isDone) return
+        _completionTask.value = note
+    }
+
+    fun cancelCompletion() {
+        _completionTask.value = null
+    }
+
+    /**
+     * Подтвердить выполнение задачи.
+     *
+     * - Привязана к активности: создаётся запись в трекере — факт живёт там,
+     *   поле заметки не трогаем (второй источник правды не заводим), значение =
+     *   подтверждённые минуты, очки и снимок полей — по общим правилам.
+     * - Не привязана: факт сохраняется в самой заметке (`actualMinutes`).
+     * - Задача помечается выполненной в обоих случаях.
+     */
+    fun confirmCompletion(minutesText: String) {
+        val note = _completionTask.value ?: return
+        val minutes = minutesText.toLongOrNull() ?: 0L
+        viewModelScope.launch {
+            if (note.activityId != null) {
+                if (minutes > 0) {
+                    val action = actionRepository.getActionById(note.activityId)
+                    if (action != null) {
+                        val value = minutes.toDouble()
+                        recordRepository.insert(
+                            ActionRecord(
+                                id = 0,
+                                activityId = action.id,
+                                value = value,
+                                timestamp = System.currentTimeMillis(),
+                                totalPoints = PointsCalculator.calculatePoints(action, value),
+                                actionName = action.name,
+                                actionUnit = action.unit,
+                                nature = action.nature,
+                                pointsPerUnit = action.pointsPerUnit,
+                                noteId = note.id
+                            )
+                        )
+                    }
+                }
+                noteRepository.update(note.copy(isDone = true))
+            } else {
+                noteRepository.update(
+                    note.copy(
+                        isDone = true,
+                        actualMinutes = if (minutes > 0) minutes else null
+                    )
+                )
+            }
+            _completionTask.value = null
+        }
     }
 
     companion object {

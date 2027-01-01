@@ -32,6 +32,9 @@ import kotlinx.serialization.Serializable
  * @property actionUnit Снимок единицы измерения на момент записи.
  * @property nature Снимок природы активности на момент записи.
  * @property pointsPerUnit Снимок очков за единицу на момент записи.
+ * @property noteId id задачи, из которой создана запись (экран «Заметки»).
+ *   null — запись создана как обычная, без задачи. Привязка нужна, чтобы
+ *   заметка и запись не разъезжались по времени (ответ №23).
  */
 @Serializable
 data class ActionRecord(
@@ -43,5 +46,6 @@ data class ActionRecord(
     val actionName: String = "",
     val actionUnit: UnitType = UnitType.NONE,
     val nature: ActionNature = ActionNature.NEUTRAL,
-    val pointsPerUnit: Double = 0.0
+    val pointsPerUnit: Double = 0.0,
+    val noteId: Long? = null
 )

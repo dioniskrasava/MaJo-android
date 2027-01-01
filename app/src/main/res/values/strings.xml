@@ -33,6 +33,8 @@
     <string name="notes_archive_action">В архив</string>
     <string name="notes_unarchive">Вернуть</string>
     <string name="notes_delete_title">Удалить заметку?</string>
+    <string name="task_complete_title">Выполнить задачу</string>
+    <string name="task_complete_minutes">Фактическое время, мин</string>
     <string name="settings_title">Настройки</string>
     <string name="add_record_title">Добавить запись</string>
     <string name="edit_record_title">Редактировать запись</string>

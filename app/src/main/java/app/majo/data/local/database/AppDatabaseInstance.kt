@@ -100,6 +100,18 @@ object AppDatabaseInstance {
     }
 
     /**
+     * Миграция 6 → 7: привязка записи к задаче (`records.noteId`).
+     *
+     * Nullable-колонка без DEFAULT: старые строки получают NULL — запись
+     * считается «обычной», созданной не из задачи.
+     */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("ALTER TABLE records ADD COLUMN noteId INTEGER")
+        }
+    }
+
+    /**
      * Предоставляет синглтон-экземпляр [AppDatabase].
      *
      * Если INSTANCE уже существует, он возвращается. В противном случае
@@ -117,7 +129,10 @@ object AppDatabaseInstance {
                 AppDatabase::class.java,
                 "majo_database"
             )
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(
+                    MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                    MIGRATION_5_6, MIGRATION_6_7
+                )
                 .build().also { db ->
                     INSTANCE = db
                 }

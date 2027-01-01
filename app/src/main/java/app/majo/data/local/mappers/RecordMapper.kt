@@ -20,7 +20,8 @@ fun RecordEntity.toDomain(): ActionRecord = ActionRecord(
     actionName = actionName,
     actionUnit = UnitType.valueOf(actionUnit),
     nature = ActionNature.valueOf(nature),
-    pointsPerUnit = pointsPerUnit
+    pointsPerUnit = pointsPerUnit,
+    noteId = noteId
 )
 
 /**
@@ -35,5 +36,6 @@ fun ActionRecord.toEntity(): RecordEntity = RecordEntity(
     actionName = actionName,
     actionUnit = actionUnit.name,
     nature = nature.name,
-    pointsPerUnit = pointsPerUnit
+    pointsPerUnit = pointsPerUnit,
+    noteId = noteId
 )

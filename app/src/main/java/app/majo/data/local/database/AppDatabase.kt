@@ -30,6 +30,8 @@ import app.majo.data.local.dao.RecordDao
  *   таблица `action_periods`, индексы по `records`. Миграция: [AppDatabaseInstance.MIGRATION_4_5].
  * - 6 — таблицы `notes` и `note_lists` для экрана «Заметки».
  *   Миграция: [AppDatabaseInstance.MIGRATION_5_6].
+ * - 7 — `records.noteId`: привязка записи к задаче с экрана «Заметки».
+ *   Миграция: [AppDatabaseInstance.MIGRATION_6_7].
  */
 @Database(
     // entities: Список всех классов-сущностей (таблиц) в базе данных.
@@ -38,7 +40,7 @@ import app.majo.data.local.dao.RecordDao
         NoteListEntity::class, NoteEntity::class
     ],
     // version: Версия базы данных. Должна увеличиваться при изменении схемы (например, добавлении столбца).
-    version = 6
+    version = 7
 )
 abstract class AppDatabase : RoomDatabase() {
 

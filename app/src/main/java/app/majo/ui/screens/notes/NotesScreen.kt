@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -47,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.majo.R
@@ -74,6 +79,7 @@ fun NotesScreen(
     val lists by viewModel.lists.collectAsState()
     val selectedListId by viewModel.selectedListId.collectAsState()
     val notes by viewModel.notes.collectAsState()
+    val completionTask by viewModel.completionTask.collectAsState()
 
     // Состояние FAB-меню и диалогов управления списками (этап 3).
     var dialOpen by remember { mutableStateOf(false) }
@@ -215,7 +221,8 @@ fun NotesScreen(
                         NoteRow(
                             note = note,
                             onClick = { onOpenNote(note.id) },
-                            onLongClick = { noteMenuTarget = note }
+                            onLongClick = { noteMenuTarget = note },
+                            onCheck = { viewModel.onTaskCheck(note) }
                         )
                     }
                 }
@@ -406,24 +413,97 @@ fun NotesScreen(
             }
         )
     }
+
+    // Подтверждение выполнения задачи (этап 5): минуты → запись в трекере
+    // или факт в заметке, если задача не привязана к активности.
+    completionTask?.let { task ->
+        var minutesText by remember(task.id) {
+            mutableStateOf(task.plannedMinutes?.toString() ?: "")
+        }
+        AlertDialog(
+            onDismissRequest = { viewModel.cancelCompletion() },
+            title = { Text(stringResource(R.string.task_complete_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = task.text,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = minutesText,
+                        onValueChange = { input ->
+                            minutesText = input.filter { it.isDigit() }
+                        },
+                        label = { Text(stringResource(R.string.task_complete_minutes)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmCompletion(minutesText) }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.cancelCompletion() }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
 }
 
-/** Карточка заметки: тап — редактирование, долгое нажатие — меню (этап 4). */
+/** Карточка заметки: тап — редактирование, долгое нажатие — меню, у задачи — галочка. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NoteRow(note: Note, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun NoteRow(
+    note: Note,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onCheck: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
-        Text(
-            text = note.text,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Галочка есть только у задач. Снятие галочки пока не поддержано:
+            // непонятно, что делать с уже созданной записью трекера (открытый вопрос).
+            if (note.isTask) {
+                Checkbox(
+                    checked = note.isDone,
+                    onCheckedChange = { checked -> if (checked) onCheck() }
+                )
+            }
+            Text(
+                text = note.text,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(
+                        start = if (note.isTask) 4.dp else 8.dp,
+                        end = 8.dp,
+                        top = 8.dp,
+                        bottom = 8.dp
+                    ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textDecoration = if (note.isDone) {
+                    TextDecoration.LineThrough
+                } else {
+                    TextDecoration.None
+                }
+            )
+        }
     }
 }
 

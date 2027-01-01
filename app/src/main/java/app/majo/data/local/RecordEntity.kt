@@ -46,5 +46,7 @@ data class RecordEntity(
     @ColumnInfo(defaultValue = "NEUTRAL")
     val nature: String = "NEUTRAL",
     @ColumnInfo(defaultValue = "0")
-    val pointsPerUnit: Double = 0.0
+    val pointsPerUnit: Double = 0.0,
+    // Привязка к задаче с экрана «Заметки» (миграция 6 → 7); NULL у обычных записей.
+    val noteId: Long? = null
 )
