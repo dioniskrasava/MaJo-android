@@ -20,6 +20,9 @@ sealed class Screen(val route: String, @StringRes val titleRes: Int, val icon: I
     data object Settings : Screen("settings", R.string.settings_title, Icons.Filled.Settings)
     data object Logs : Screen("logs", R.string.logs_title, Icons.Filled.List)
     data object Statistics : Screen("statistics", R.string.statistics_title, Icons.Filled.BarChart)
+    // Управление категориями (решение №33, шаг 10): не вкладка, а подэкран
+    // из меню «трёх точек» Трекера.
+    data object Categories : Screen("categories", R.string.categories_title, Icons.Filled.Star)
 
     // Маршрут для редактирования (с аргументом)
     fun withArgs(vararg args: String): String = buildString {

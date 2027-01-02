@@ -1,6 +1,6 @@
 # Карта файлов MaJo-android
 
-> Сверено с коммитом `a124394` (2026-12-02) + шаг 8 в рабочем дереве, дата сверки 2026-12-02; шаги 1–7 закоммичены, шаг 8 («Обязательное на сегодня») сделан в рабочем дереве.
+> Сверено с коммитом `a124394` (2026-12-02) + шаг 8 в рабочем дереве, дата сверки 2026-12-02 + шаг 10 (редактируемые категории) в рабочем дереве, дата сверки 2027-01-02; шаги 1–7 закоммичены, шаг 8 («Обязательное на сегодня») сделан в рабочем дереве.
 > Дополнено 2026-12-01 (шаг 3, рабочее дерево): «Случилось» + «Сколько», природа в форме активности, починены `update()` и `collectAsState()`.
 > Пути даны относительно `MaJo-android/`. Строк кода в `app/src/main/java`: 75 файлов, ~6 366 строк.
 
@@ -51,7 +51,7 @@
 | `domain/model/action/DeleteResult.kt` | Результат удаления активности: `Deleted` или `Blocked(DeleteBlockedReason(recordsCount))`. |
 | `domain/model/action/ActionType.kt` | Enum `DISTANCE / TIME / COUNT / BINARY`. |
 | `domain/model/action/UnitType.kt` | Enum `NONE / KM / METER / MINUTE / HOUR / REPETITION`. |
-| `domain/model/action/ActionCategory.kt` | Enum `FITNESS / PRODUCTIVITY / HEALTH / EDUCATION / OTHER`. |
+| `domain/model/action/Category.kt` | Категория активности (решение №33): `id, name, color`. Строки таблицы `categories`; имя — связь с `Action.category`. |
 | `domain/model/action/ActionColors.kt` | `ActionColors.availableColors` — 12 строковых имён цветов палитры. |
 | `domain/model/action/PeriodSummary.kt` | Модель агрегата за период (`startTimestamp, endTimestamp, totalPoints, pointsByActivity`). **Нигде не используется** — задел на статистику. |
 | `domain/model/ActionTypeUnitMapper.kt` | `object`, маппинг `ActionType → List<UnitType>` (TIME→HOUR/MINUTE, DISTANCE→KM/METER, COUNT→REPETITION, BINARY→пусто). Валидация формы активности. |
@@ -74,24 +74,27 @@
 | `domain/service/HappenedValue.kt` | Разбор поля «Сколько» у кнопки «Случилось»: пусто = одно событие (`1.0`), `> 0` — как есть, иначе `null` (сохранять нечего). Общая функция для экрана записи и диалога матрицы; покрыта `HappenedValueTest`. |
 | `domain/service/ExportService.kt` | `object`, сериализует `ExportData` в pretty-print JSON (`kotlinx.serialization`). Импорта нет. |
 
-## 5. Слой `data` — 11 файлов
+## 5. Слой `data` — 14 файлов
 
 | Файл | Назначение |
 |---|---|
-| `data/local/ActionEntity.kt` | Room-сущность таблицы `actions`; enum-поля хранятся строками; `id` autoGenerate. |
+| `data/local/ActionEntity.kt` | Room-сущность таблицы `actions`; enum-поля хранятся строками; `id` autoGenerate. `category` — имя строки из `categories` (шаг 10). |
+| `data/local/CategoryEntity.kt` | Room-сущность таблицы `categories` (шаг 10): `id`, `name` (UNIQUE), `color`. |
 | `data/local/RecordEntity.kt` | Room-сущность таблицы `records`; хранит снимок полей активности (`actionName`, `actionUnit`, `nature`, `pointsPerUnit`), индексы по `timestamp` и `activityId`. |
 | `data/local/ActionPeriodEntity.kt` | Room-сущность таблицы `action_periods` (периоды жизни активности, `to IS NULL` = активна сейчас). |
 | `data/local/dao/ActionPeriodDao.kt` | `getPeriods(activityId)` (Flow), `getOpenPeriod`, `getPeriodsSync`, `getAllSync`, `insert`, `closeOpenPeriod(activityId, to)`, `deleteForActivity`. |
+| `data/local/dao/CategoryDao.kt` | `getAll()` (Flow), `getById`, `countByName`, `countActions(name)` (проверка №36), `insert`, `update`, `delete`, `renameActions(old, new)` (каскадное переименование). |
 | `data/local/dao/ActionDao.kt` | `getActions()` → `Flow<List<ActionWithStatus>>` (все + `activeNow` по открытому периоду), `getActiveActions()`, `getById`, `insert`, `update`, `delete(id)`, `setActiveFlag`, `getAllActionsSync()`, `setSortOrder(id, sortOrder)`, `getMaxSortOrder()`. Все чтения списков — `ORDER BY sortOrder ASC, createdAt DESC`. |
 | `data/local/ActionWithStatus.kt` | `ActionEntity` + `activeNow: Boolean` (`EXISTS(… to IS NULL)`); маппер кладёт его в `Action.isActive`. |
 | `data/local/dao/RecordDao.kt` | `getByActivityId`, `getForPeriod(start,end)`, `getById`, `insert`, `update`, `delete(id)`, `getAllRecords`, `getAllRecordsSync`. Удаления всех записей нет. |
-| `data/local/database/AppDatabase.kt` | `@Database(entities=[ActionEntity, RecordEntity, ActionPeriodEntity], version = 5)`, абстрактные `actionDao()`, `recordDao()`, `actionPeriodDao()`. |
-| `data/local/database/AppDatabaseInstance.kt` | Синглтон `object` с double-checked locking; собирает `Room.databaseBuilder("majo_database")`; здесь `MIGRATION_2_3` (колонка `color`), `MIGRATION_3_4` (колонка `ticker`) и `MIGRATION_4_5` (исполняет `Migration4To5.statements`). |
+| `data/local/database/AppDatabase.kt` | `@Database(entities=[ActionEntity, RecordEntity, ActionPeriodEntity, NoteListEntity, NoteEntity, CategoryEntity], version = 9)`, абстрактные `actionDao()`, `recordDao()`, `actionPeriodDao()`, `noteDao()`, `noteListDao()`, `categoryDao()`. |
+| `data/local/database/AppDatabaseInstance.kt` | Синглтон `object` с double-checked locking; собирает `Room.databaseBuilder("majo_database")`; здесь `MIGRATION_2_3` (колонка `color`), `MIGRATION_3_4` (колонка `ticker`), `MIGRATION_4_5` (исполняет `Migration4To5.statements`), `MIGRATION_5_6`…`MIGRATION_7_8` и `MIGRATION_8_9` (исполняет `Migration8To9.statements`). |
 | `data/local/database/Migration4To5.kt` | SQL миграции 4 → 5 списком строк; вынесен, чтобы тот же SQL прогонялся JVM-тестом без эмулятора. |
+| `data/local/database/Migration8To9.kt` | SQL миграции 8 → 9 (шаг 10): таблица `categories`, стартовый набор, перевод `actions.category` с имён enum; тот же приём — JVM-тест прогоняет `statements`. |
 | `data/repository/ActionPeriodRepositoryImpl.kt` | Реализация `ActionPeriodRepository` через `ActionPeriodDao`. |
-| `data/local/mappers/ActionMapper.kt` | `ActionEntity.toDomain()` / `Action.toEntity()`; `valueOf` для enum. |
+| `data/local/mappers/ActionMapper.kt` | `ActionEntity.toDomain()` / `Action.toEntity()`; `valueOf` для enum-полей (`type`, `unit`, `nature`), `category` — строка как есть. |
 | `data/local/mappers/RecordMapper.kt` | `RecordEntity.toDomain()` / `ActionRecord.toEntity()`. |
-| `data/repository/ActionRepositoryImpl.kt` | Реализация `ActionRepository` через `ActionDao` + мапперы; `@Inject constructor(dao)`. |
+| `data/repository/ActionRepositoryImpl.kt` | Реализация `ActionRepository` через `ActionDao` + `CategoryDao` + мапперы; `@Inject constructor(dao, …, categoryDao)`. Категории: `getCategories`, `addCategory`, `updateCategory` (каскад в транзакции), `deleteCategory` (только пустых). |
 | `data/repository/RecordRepositoryImpl.kt` | Реализация `RecordRepository` через `RecordDao`. |
 | `data/local/datastore/SettingsDataStore.kt` | `preferencesDataStore("majo_settings")`, `object PreferencesKeys`, класс `SettingsDataStore`: `settingsFlow: Flow<SettingsState>` + сеттеры ключей. Зависит от `ui.screens.settings.SettingsState` (нарушение направления зависимостей). |
 
@@ -99,20 +102,20 @@
 
 | Файл | Назначение |
 |---|---|
-| `di/DatabaseModule.kt` | `@Provides @Singleton AppDatabase` (через `AppDatabaseInstance`), `ActionDao`, `RecordDao`. |
+| `di/DatabaseModule.kt` | `@Provides @Singleton AppDatabase` (через `AppDatabaseInstance`), `ActionDao`, `RecordDao`, `ActionPeriodDao`, `NoteDao`, `NoteListDao`, `CategoryDao`. |
 | `di/DataStoreModule.kt` | `@Provides @Singleton SettingsDataStore(context)`. |
 | `di/RepositoryModule.kt` | `@Binds @Singleton` для `ActionRepositoryImpl → ActionRepository`, `RecordRepositoryImpl → RecordRepository`. |
 
-## 7. Слой `ui` — 45 файлов
+## 7. Слой `ui` — 48 файлов
 
 ### 7.1. Каркас и навигация
 
 | Файл | Назначение |
 |---|---|
 | `ui/MainScreen.kt` | Application Shell: `Scaffold` + `BottomAppBar` (4 вкладки) + FAB «добавить запись»; весь `NavHost` с 14 маршрутами; здесь же колбэк `onAddBinaryRecord` и ручное создание большинства VM через фабрики. |
-| `ui/util/Screen.kt` | `sealed class Screen(route, titleRes, icon)`: `Records`, `Activities`, `AddRecord`, `AddActivity`, `Settings`, `Logs`, `Statistics` + `withArgs()`. На практике в `navItems` используются 4, `AddRecord`/`AddActivity` объявлены но не используются. |
+| `ui/util/Screen.kt` | `sealed class Screen(route, titleRes, icon)`: `Records`, `Activities`, `AddRecord`, `AddActivity`, `Settings`, `Logs`, `Statistics`, `Categories` + `withArgs()`. На практике в `navItems` используются 4, `AddRecord`/`AddActivity` объявлены но не используются. |
 | `ui/util/DateUtils.kt` | `Long.atStartOfDay()` через `Calendar` — единственный общий хелпер дат. |
-| `ui/util/LocalizedEnumStrings.kt` | Composable-расширения `ActionType/ActionNature/NatureFilter/ActionCategory/UnitType.toLocalizedString()` → `stringResource`. |
+| `ui/util/LocalizedEnumStrings.kt` | Composable-расширения `ActionType/ActionNature/NatureFilter/UnitType.toLocalizedString()` → `stringResource`. Категории не локализуются — их имена данные из `categories` (шаг 10). |
 
 ### 7.2. Общие компоненты
 
@@ -147,6 +150,7 @@
 | `ui/screens/ticker_setting/` | `TickerSettingsScreen.kt`, `TickerSettingsViewModel.kt`, `TickerSettingsViewModelFactory.kt` | Массовое редактирование тикеров активностей. |
 | `ui/screens/settings/` | `SettingsScreen.kt`, `SettingsViewModel.kt`, `SettingsState.kt`, `SettingsViewModelFactory.kt` | Настройки: язык, акцент, тёмная тема, цвета активностей, прозрачность, экспорт JSON, ссылка на справку. `SettingsEvent` объявлен здесь же. |
 | `ui/screens/statistics/` | `StatisticsScreen.kt`, `StatisticsViewModel.kt`, `StatisticsState.kt` | Дашборд: всего очков/месяц/7 дней, число записей, топ-5 активностей, разбивка по категориям. VM `@HiltViewModel`. |
+| `ui/screens/categories/` | `CategoriesScreen.kt`, `CategoriesViewModel.kt`, `CategoriesState.kt` | Экран «Категории» (шаг 10): список, добавление, переименование/цвет, удаление только пустых. Фабрика VM — в файле VM. |
 | `ui/screens/help_topics/` | `HelpTopicsScreen.kt`, `HelpDetailScreen.kt` | Список тем справки и экран статьи; картинки закомментированы (`null`). |
 
 ## 8. Ресурсы (`app/src/main/res`)
@@ -170,6 +174,7 @@
 | `app/src/test/.../PointsCalculatorTest.kt` | 16 тестов: полезное/нейтральное/вредное × BINARY/числовые, «Нет» = 0, ноль очков, ноль значения, расчёт по снимку. |
 | `app/src/test/.../HappenedValueTest.kt` | 4 теста: пустое поле = 1 событие, положительные числа, ноль/отрицательные и нечисловой ввод отбрасываются. |
 | `app/src/test/.../Migration4To5Test.kt` | Тест миграции 4 → 5 на настоящей SQLite: данные, снимок, периоды, сверка структуры с `5.json`. |
+| `app/src/test/.../Migration8To9Test.kt` | Тест миграции 8 → 9: таблица `categories`, стартовый набор, перевод имён enum, сверка структуры с `9.json`. |
 | `app/src/test/.../ActionArchiveTest.kt` | Правила архива для UI: вкладки, доступность архивной для записи, пометка в истории. |
 | `app/src/test/.../ExampleUnitTest.kt` | Шаблонный `2 + 2`. |
 | `app/src/androidTest/.../ExampleInstrumentedTest.kt` | Шаблонная проверка packageName. |

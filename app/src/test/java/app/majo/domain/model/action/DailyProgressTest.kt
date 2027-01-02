@@ -36,7 +36,7 @@ class DailyProgressTest {
         type = type,
         unit = unit,
         pointsPerUnit = 1.0,
-        category = ActionCategory.HEALTH,
+        category = "Здоровье",
         nature = nature,
         isDaily = isDaily,
         dailyMinValue = dailyMinValue,

@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
@@ -137,12 +136,13 @@ fun AddActivityScreen(
 
             Spacer(Modifier.height(HEIGHT_SPACER.dp))
 
-            // Категория
+            // Категория: имена из таблицы `categories`, без локализации —
+            // это данные пользователя, а не строка ресурса (решение №33).
             DropdownField(
                 label = stringResource(R.string.category),
                 current = state.category,
-                items = ActionCategory.values().toList(),
-                getDisplayText = { it.toLocalizedString() },
+                items = state.categories,
+                getDisplayText = { it },
                 onSelect = { viewModel.onEvent(AddActionEvent.OnCategoryChange(it)) }
             )
 

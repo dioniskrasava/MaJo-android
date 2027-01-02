@@ -41,6 +41,19 @@ class ActionListViewModel(
      */
     init {
         loadActivities()
+        loadCategories()
+    }
+
+    /**
+     * Категории (решение №33): список нужен карточкам для цвета чипа.
+     * Отдельная корутина — два независимых потока, ждать друг друга не должны.
+     */
+    private fun loadCategories() {
+        viewModelScope.launch {
+            repository.getCategories().collect { categories ->
+                state.update { it.copy(categories = categories) }
+            }
+        }
     }
 
     /**

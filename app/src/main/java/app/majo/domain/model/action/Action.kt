@@ -25,7 +25,9 @@ import kotlinx.serialization.Serializable
  * @property type Тип активности, используется для классификации и логики (например, [ActionType.TIME]).
  * @property unit Единица измерения, в которой ведется трекинг (например, [UnitType.MINUTE], [UnitType.KM]).
  * @property pointsPerUnit Количество очков, которое пользователь получает за каждую единицу [unit].
- * @property category Категория активности. Значение по умолчанию: [ActionCategory.OTHER].
+ * @property category Название категории — имя строки из таблицы `categories`
+ * (решение №33). Пустая строка означает «категория не выбрана» и встречается
+ * только у очень старых данных; форма всегда подставляет существующую.
  * @property isActive Живёт ли активность сейчас (true — не в архиве). Значение не хранится
  * как «истина»: при чтении из базы оно вычисляется по наличию **открытого периода жизни**
  * (`action_periods.to IS NULL`). Ушла в архив — false, вернулась — снова true (решение №20).
@@ -43,7 +45,7 @@ data class Action(
     val type: ActionType,
     val unit: UnitType,
     val pointsPerUnit: Double,
-    val category: ActionCategory = ActionCategory.OTHER,
+    val category: String = "",
     val isActive: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
     val color: String = "Purple",

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.majo.R
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.Category
 import app.majo.domain.model.action.mergeVisibleOrder
 import app.majo.ui.components.ActionCard
 import kotlinx.coroutines.launch
@@ -49,6 +50,7 @@ import kotlinx.coroutines.launch
  * @param fullOrder Полный порядок всех активностей (включая скрытые фильтром).
  * @param onMove Вызывается с **полным** новым порядком: скрытые экран не видит,
  *   поэтому слияние делает [mergeVisibleOrder] здесь, а не в ViewModel.
+ * @param categories Все категории — для цвета чипа на карточке (решение №33).
  * @param reorderEnabled Включено ли перетаскивание. На вкладке «Архив» и при
  *   фильтре природы оно выключено: ручка не показывается, долгое нажатие
  *   не перехватывается, и карточка ведёт себя как обычный элемент списка.
@@ -61,6 +63,7 @@ fun ActivityReorderList(
     cardAlpha: Float,
     onClick: (Long) -> Unit,
     onMove: (List<Long>) -> Unit,
+    categories: List<Category> = emptyList(),
     modifier: Modifier = Modifier,
     reorderEnabled: Boolean = true,
     listState: LazyListState = rememberLazyListState()
@@ -106,6 +109,7 @@ fun ActivityReorderList(
                         useColors = useColors,
                         cardAlpha = cardAlpha,
                         onClick = { if (!reorderState.isDragging) onClick(action.id) },
+                        categories = categories,
                         showDragHandle = reorderEnabled,
                         isDragging = isDragged,
                         modifier = Modifier

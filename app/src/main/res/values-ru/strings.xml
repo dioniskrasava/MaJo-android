@@ -92,6 +92,12 @@
     <string name="unit">Единица измерения</string>
     <string name="points_per_unit_label">Очков за единицу</string>
     <string name="category">Категория</string>
+    <string name="categories_title">Категории</string>
+    <string name="add_category">Добавить категорию</string>
+    <string name="edit_category">Изменить категорию</string>
+    <string name="category_in_use">Нельзя удалить: этой категорией пользуются активности. Сначала смените категорию у активностей.</string>
+    <string name="categories_empty">Категорий пока нет — добавьте кнопкой «+» сверху.</string>
+    <string name="ok">ОК</string>
     <string name="save">Сохранить</string>
     <string name="delete">Удалить</string>
     <string name="validation_error">Необходимо указать название и верное значение очков</string>
@@ -171,11 +177,6 @@
     <string name="empty_harmful_records_for_day">Вредных записей за этот день нет</string>
 
     <!-- ActionCategory -->
-    <string name="action_category_fitness">Фитнес</string>
-    <string name="action_category_productivity">Продуктивность</string>
-    <string name="action_category_health">Здоровье</string>
-    <string name="action_category_education">Образование</string>
-    <string name="action_category_other">Другое</string>
 
     <!-- UnitType -->
     <string name="unit_type_none">Нет</string>

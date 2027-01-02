@@ -1,8 +1,10 @@
 package app.majo.data.repository
 
 import androidx.room.withTransaction
+import app.majo.data.local.CategoryEntity
 import app.majo.data.local.dao.ActionDao
 import app.majo.data.local.dao.ActionPeriodDao
+import app.majo.data.local.dao.CategoryDao
 import app.majo.data.local.dao.NoteDao
 import app.majo.data.local.dao.NoteListDao
 import app.majo.data.local.dao.RecordDao
@@ -30,7 +32,8 @@ class ImportRepositoryImpl @Inject constructor(
     private val recordDao: RecordDao,
     private val periodDao: ActionPeriodDao,
     private val noteDao: NoteDao,
-    private val noteListDao: NoteListDao
+    private val noteListDao: NoteListDao,
+    private val categoryDao: CategoryDao
 ) : ImportRepository {
 
     override suspend fun replaceAll(data: ExportData) {
@@ -44,9 +47,24 @@ class ImportRepositoryImpl @Inject constructor(
             noteDao.deleteAll()
             noteListDao.deleteAll()
 
-            actionDao.insertAll(data.actions.map { it.toEntity() })
+            // Файлы, созданные до редактируемых категорий, содержат имена enum;
+            // в новой базе их нет — переводим на имена таблицы `categories`.
+            // Пустое имя (файл совсем старой версии без поля) тоже уходит в «Другое».
+            val importedActions = data.actions.map { action ->
+                action.copy(category = legacyCategoryNames[action.category] ?: action.category)
+            }
+            actionDao.insertAll(importedActions.map { it.toEntity() })
             periodDao.insertAll(data.periods.map { it.toEntity() })
             recordDao.insertAll(data.records.map { it.toEntity() })
+
+            // Категории из файла, которых нет в базе, досоздаём: иначе карточка
+            // показала бы осиротевшее имя. Цвет в старых файлах не сохранялся —
+            // берём фиолетовый, перекрасить можно на экране «Категории».
+            importedActions.map { it.category }.distinct().forEach { name ->
+                if (name.isNotBlank() && categoryDao.countByName(name) == 0) {
+                    categoryDao.insert(CategoryEntity(name = name, color = "Purple"))
+                }
+            }
 
             noteListDao.insertAll(data.noteLists.map { it.toEntity() })
             // Файл старой версии без списков: создаём системный «Входящий»,
@@ -62,5 +80,21 @@ class ImportRepositoryImpl @Inject constructor(
             }
             noteDao.insertAll(data.notes.map { it.toEntity() })
         }
+    }
+
+    private companion object {
+        /**
+         * Имена категорий из файлов, созданных до шага 10: тогда в `Action.category`
+         * лежало имя enum. В новой базе категории — строки таблицы, поэтому старые
+         * имена переводятся на новые. Ключи — ровно то, что писал старый экспорт.
+         */
+        val legacyCategoryNames = mapOf(
+            "" to "Другое",
+            "FITNESS" to "Спорт",
+            "PRODUCTIVITY" to "Продуктивность",
+            "HEALTH" to "Здоровье",
+            "EDUCATION" to "Образование",
+            "OTHER" to "Другое"
+        )
     }
 }

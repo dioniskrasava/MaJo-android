@@ -57,6 +57,10 @@ val Lime500 = Color(0xFFCDDC39)
 val Lime200 = Color(0xFFE6EE9C)
 val Brown500 = Color(0xFF795548)
 val Brown200 = Color(0xFFBCAAA4)
+// Серый у категории «Другое»: до редактируемых категорий чип был захардкожен
+// на 0xFF607D8B (см. CategoryChip до шага 10).
+val BlueGrey500 = Color(0xFF607D8B)
+val BlueGrey200 = Color(0xFFB0BEC5)
 
 
 
@@ -200,6 +204,7 @@ fun getColorByName(name: String, isLight: Boolean): Color {
         "Teal" -> if (isLight) Teal500 else Teal200
         "Lime" -> if (isLight) Lime500 else Lime200
         "Brown" -> if (isLight) Brown500 else Brown200
+        "BlueGrey" -> if (isLight) BlueGrey500 else BlueGrey200
         // добавьте другие по аналогии
         else -> if (isLight) Purple40 else Purple80
     }

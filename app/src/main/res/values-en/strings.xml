@@ -83,6 +83,12 @@
     <string name="unit">Unit</string>
     <string name="points_per_unit_label">Points per unit</string>
     <string name="category">Category</string>
+    <string name="categories_title">Categories</string>
+    <string name="add_category">Add category</string>
+    <string name="edit_category">Edit category</string>
+    <string name="category_in_use">Cannot delete: activities use this category. Change their category first.</string>
+    <string name="categories_empty">No categories yet — tap + to add one.</string>
+    <string name="ok">OK</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="validation_error">Name and valid points value are required</string>
@@ -156,11 +162,6 @@
     <string name="empty_harmful_records_for_day">No harmful records for this day</string>
 
     <!-- ActionCategory -->
-    <string name="action_category_fitness">Fitness</string>
-    <string name="action_category_productivity">Productivity</string>
-    <string name="action_category_health">Health</string>
-    <string name="action_category_education">Education</string>
-    <string name="action_category_other">Other</string>
 
     <!-- UnitType -->
     <string name="unit_type_none">None</string>

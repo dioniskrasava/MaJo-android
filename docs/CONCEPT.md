@@ -359,7 +359,7 @@
 | Разделение экранов | один список «Активности», одна матрица | `ui/MainScreen.kt`, `ui/screens/action_list/` |
 | Архив | реализован на периодах: `action_periods` + `ActionWithStatus.activeNow`; `isActive` — зеркало | `ActionPeriodEntity`, `ActionDao`, `ActionRepositoryImpl` |
 | Удаление | жёсткое, записи остаются | `ActionDao.delete`, `RecordEntity` |
-| Категории | 5 захардкоженных | `ActionCategory.kt` |
+| Категории | редактируемые: таблица `categories` (v9), экран «Категории» в меню Трекера (шаг 10) | `CategoryEntity.kt`, `ui/screens/categories/`, `Migration8To9.kt` |
 | Очки | `value × pointsPerUnit`, кэш в записи | `AddRecordViewModel`, `ActionRecord.totalPoints` |
 
 Технические детали — в [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md), проблемы удаления — в [PITFALLS_AND_TECH_DEBT.md](PITFALLS_AND_TECH_DEBT.md#12-удаление-активности-не-удаляет-её-записи).

@@ -53,6 +53,7 @@ fun RecordListScreen(
     onLogsClick: () -> Unit,
     onMatrixClick: () -> Unit,
     onActivityTypesClick: () -> Unit = {},
+    onCategoriesClick: () -> Unit = {},
     onAddRecordClick: (Long, Long) -> Unit = { _, _ -> }
 ) {
     val recordsMap by viewModel.recordsWithActivities.collectAsState()
@@ -130,6 +131,15 @@ fun RecordListScreen(
                             onClick = {
                                 menuExpanded = false
                                 onActivityTypesClick()
+                            }
+                        )
+
+                        // Управление категориями (решение №33, шаг 10)
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.categories_title)) },
+                            onClick = {
+                                menuExpanded = false
+                                onCategoriesClick()
                             }
                         )
                     }

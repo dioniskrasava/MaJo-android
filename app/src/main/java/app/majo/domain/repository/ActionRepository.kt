@@ -1,6 +1,7 @@
 package app.majo.domain.repository
 
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.Category
 import app.majo.domain.model.action.DeleteResult
 import kotlinx.coroutines.flow.Flow
 
@@ -120,4 +121,39 @@ interface ActionRepository {
      * @param orderedIds Идентификаторы в нужном порядке, сверху вниз.
      */
     suspend fun reorder(orderedIds: List<Long>)
+
+    // --- Категории (решение №33, шаг 10) ---
+
+    /**
+     * Реактивный поток всех категорий в порядке их создания.
+     *
+     * Порядок — `id`: новые категории появляются в конце списка.
+     */
+    fun getCategories(): Flow<List<Category>>
+
+    /**
+     * Добавляет категорию.
+     *
+     * @param name Название; пустое и дублирующееся отклоняются.
+     * @param color Имя цвета из палитры [app.majo.domain.model.action.ActionColors].
+     * @return `false`, если имя пустое или уже занято.
+     */
+    suspend fun addCategory(name: String, color: String): Boolean
+
+    /**
+     * Переименовывает категорию и/или меняет её цвет.
+     *
+     * Переименование переносит активности со старого имени на новое **в одной
+     * транзакции** — иначе связь `actions.category` → категория разорвалась бы.
+     *
+     * @return `false`, если имя пустое, категория не найдена или имя занято другой.
+     */
+    suspend fun updateCategory(id: Long, name: String, color: String): Boolean
+
+    /**
+     * Удаляет категорию **только если пустую** — без активностей (решение №36).
+     *
+     * @return `false`, если категория не найдена или её используют активности.
+     */
+    suspend fun deleteCategory(id: Long): Boolean
 }

@@ -18,7 +18,6 @@ import app.majo.R
 import app.majo.ui.common.SimpleTopAppBar
 import app.majo.ui.screens.settings.SettingsViewModel
 import app.majo.ui.theme.getColorByName
-import app.majo.ui.util.toLocalizedString
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
@@ -156,7 +155,9 @@ fun StatisticsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = category.toLocalizedString(),
+                                        // Название категории — имя строки из `categories`,
+                                        // локализации больше нет (решение №33).
+                                        text = category,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
                                     Text(

@@ -38,6 +38,9 @@ import app.majo.ui.screens.action_list.ActionListViewModelFactory
 import app.majo.ui.screens.add_action.AddActionViewModel
 import app.majo.ui.screens.add_action.AddActionViewModelFactory
 import app.majo.ui.screens.add_action.AddActivityScreen
+import app.majo.ui.screens.categories.CategoriesScreen
+import app.majo.ui.screens.categories.CategoriesViewModel
+import app.majo.ui.screens.categories.CategoriesViewModelFactory
 import app.majo.ui.screens.settings.SettingsScreen
 import app.majo.ui.screens.settings.SettingsViewModel
 import app.majo.ui.screens.add_record.AddRecordViewModel
@@ -214,6 +217,8 @@ fun MainScreen(
                     onMatrixClick = { navController.navigate("matrix") },
                     // «Типы активностей» — пункт меню «трёх точек» на Трекере
                     onActivityTypesClick = { navController.navigate(Screen.Activities.route) },
+                    // «Категории» — там же, управление категориями (решение №33)
+                    onCategoriesClick = { navController.navigate(Screen.Categories.route) },
                     // Из блока «Обязательное на сегодня» (шаг 8) сразу в запись
                     // этой активности за выбранный день: человек уже знает, что записать.
                     onAddRecordClick = { activityId, dayStart ->
@@ -243,6 +248,17 @@ fun MainScreen(
                 )
             }
 
+
+            // МАРШРУТ: Категории (меню «трёх точек» Трекера, решение №33, шаг 10)
+            composable(Screen.Categories.route) {
+                val vm: CategoriesViewModel = viewModel(
+                    factory = CategoriesViewModelFactory(actionRepository)
+                )
+                CategoriesScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
 
             // МАРШРУТ 3: Создание активности
             composable("addActivity") {

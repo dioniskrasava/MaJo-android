@@ -49,20 +49,21 @@
   у `RecordListViewModel` и `StatisticsViewModel`.
 - Навигация: единственный `NavHost` в `ui/MainScreen.kt`, часть маршрутов — строковые
   литералы.
-- Хранилища: Room `majo_database` (v5, таблицы `actions`/`records`/`action_periods`, без
-  FK; `app/schemas` в git) и Preferences DataStore `majo_settings`.
+- Хранилища: Room `majo_database` (v9, таблицы `actions`/`records`/`action_periods`/
+  `note_lists`/`notes`/`categories`, без FK; `app/schemas` в git) и Preferences DataStore `majo_settings`.
 - Очки: единый источник — `PointsCalculator`: вредное уходит в минус по природе, «Нет»
   у BINARY = 0; результат кэшируется в `ActionRecord.totalPoints`, запись хранит снимок
   полей активности.
 - Тесты: содержательные — `DailyProgressTest` (21), `PointsCalculatorTest` (16),
   `ActionArchiveTest` (6), `ActionOrderTest` (6), `LogsFilterTest` (5), `MatrixCellTest`
-  (5), `HappenedValueTest` (4), `NatureFilterTest` (4), `Migration4To5Test`;
-  `ExampleUnitTest` — шаблон. Всего 69.
+  (5), `HappenedValueTest` (4), `NatureFilterTest` (4), `Migration4To5Test`,
+  `Migration8To9Test`; `ExampleUnitTest` — шаблон. Всего 70.
 - Прогресс по [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md): шаги 1–9 сделаны
   и закоммичены до 8-го включительно (схема v5 и миграция, очки, «Случилось» + природа в
   форме активности, общий фильтр природы, архив на периодах, список записей дня в матрице,
   ручная сортировка активностей, «Обязательное на сегодня»); шаг 9 (импорт JSON + график
-  очков по дням) — в рабочем дереве 2026-12-26. Следующий — шаг 10 (редактируемые категории).
+  очков по дням) — в рабочем дереве 2026-12-26; шаг 10 (редактируемые категории, схема v9)
+  — в рабочем дереве 2027-01-02. Следующий — шаг 11 (debug-кнопка и уровни).
 
 ## Карта «задача → куда смотреть»
 

@@ -1,6 +1,5 @@
 package app.majo.ui.screens.add_action
 
-import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
@@ -34,9 +33,9 @@ sealed interface AddActionEvent {
 
     /**
      * Событие, инициируемое при выборе новой категории активности.
-     * @property category Новая категория [ActionCategory].
+     * @property category Новое название категории (имя строки из `categories`).
      */
-    data class OnCategoryChange(val category: ActionCategory) : AddActionEvent
+    data class OnCategoryChange(val category: String) : AddActionEvent
 
     /**
      * Событие, инициируемое при выборе природы активности: полезная, нейтральная

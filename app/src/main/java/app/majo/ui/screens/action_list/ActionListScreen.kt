@@ -166,6 +166,7 @@ fun ActionListScreen(
                     cardAlpha = settingsState.cardAlpha,
                     onClick = onItemClick,
                     onMove = viewModel::onOrderChange,
+                    categories = state.categories,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),

@@ -1,7 +1,6 @@
 package app.majo.ui.screens.statistics
 
 import app.majo.domain.model.action.Action
-import app.majo.domain.model.action.ActionCategory
 
 data class StatisticsState(
     val isLoading: Boolean = true,
@@ -10,7 +9,8 @@ data class StatisticsState(
     val totalPointsThisWeek: Double = 0.0,
     val totalRecords: Int = 0,
     val topActions: List<TopAction> = emptyList(),
-    val pointsByCategory: Map<ActionCategory, Double> = emptyMap(),
+    /** Очки по категориям: название категории → сумма (категории редактируемые, №33). */
+    val pointsByCategory: Map<String, Double> = emptyMap(),
     /**
      * Очки по дням текущего месяца (решение №31): день месяца (1..31) → сумма.
      * Дни без записей отсутствуют; для графика экран подставляет нули

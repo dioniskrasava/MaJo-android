@@ -1,7 +1,6 @@
 package app.majo.domain.service
 
 import app.majo.domain.model.action.Action
-import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
@@ -33,7 +32,7 @@ class PointsCalculatorTest {
         type = type,
         unit = unit,
         pointsPerUnit = pointsPerUnit,
-        category = ActionCategory.FITNESS,
+        category = "Спорт",
         nature = nature
     )
 

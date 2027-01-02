@@ -1,6 +1,5 @@
 package app.majo.ui.screens.add_action
 
-import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
@@ -18,7 +17,9 @@ import app.majo.domain.model.action.ActionColors
  * @property unit Текущая выбранная единица измерения [UnitType].
  * @property pointsPerUnit Значение очков за единицу, хранится как [String]
  * для упрощения обработки ввода пользователя и валидации (преобразование в Double).
- * @property category Текущая выбранная категория [ActionCategory].
+ * @property category Текущая выбранная категория: имя строки из таблицы `categories`
+ * (пусто — категория ещё не выбрана, см. `AddActionViewModel.init`).
+ * @property categories Названия всех категорий для выпадающего списка.
  * @property nature Текущая выбранная природа активности [ActionNature]: полезная,
  * нейтральная или вредная. У вредной очки уходят в минус автоматически.
  * @property isDaily Метка «ежедневная»: активность попадает в блок «Обязательное на сегодня»
@@ -47,7 +48,8 @@ data class AddActionState(
     val type: ActionType = ActionType.COUNT,
     val unit: UnitType = UnitType.REPETITION,
     val pointsPerUnit: String = "1",
-    val category: ActionCategory = ActionCategory.OTHER,
+    val category: String = "",
+    val categories: List<String> = emptyList(),
     val nature: ActionNature = ActionNature.NEUTRAL,
     // Метка «ежедневная» + минимум для «выполнено» (шаг 8).
     // Минимум хранится строкой: пустое поле значит «порога нет».

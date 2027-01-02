@@ -3,7 +3,6 @@ package app.majo.ui.util
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.majo.R
-import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.NatureFilter
@@ -36,15 +35,6 @@ fun NatureFilter.toLocalizedString(): String = when (this) {
     NatureFilter.USEFUL  -> stringResource(R.string.filter_nature_useful)
     NatureFilter.NEUTRAL -> stringResource(R.string.filter_nature_neutral)
     NatureFilter.HARMFUL -> stringResource(R.string.filter_nature_harmful)
-}
-
-@Composable
-fun ActionCategory.toLocalizedString(): String = when (this) {
-    ActionCategory.FITNESS      -> stringResource(R.string.action_category_fitness)
-    ActionCategory.PRODUCTIVITY -> stringResource(R.string.action_category_productivity)
-    ActionCategory.HEALTH       -> stringResource(R.string.action_category_health)
-    ActionCategory.EDUCATION    -> stringResource(R.string.action_category_education)
-    ActionCategory.OTHER        -> stringResource(R.string.action_category_other)
 }
 
 @Composable

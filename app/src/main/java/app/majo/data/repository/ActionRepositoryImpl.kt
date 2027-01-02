@@ -1,14 +1,17 @@
 package app.majo.data.repository
 
 import androidx.room.withTransaction
+import app.majo.data.local.CategoryEntity
 import app.majo.data.local.dao.ActionDao
 import app.majo.data.local.dao.ActionPeriodDao
+import app.majo.data.local.dao.CategoryDao
 import app.majo.data.local.dao.RecordDao
 import app.majo.data.local.database.AppDatabase
 import app.majo.data.local.mappers.toDomain
 import app.majo.data.local.mappers.toEntity
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.action.ActionPeriod
+import app.majo.domain.model.action.Category
 import app.majo.domain.model.action.DeleteBlockedReason
 import app.majo.domain.model.action.DeleteResult
 import app.majo.domain.repository.ActionRepository
@@ -33,12 +36,15 @@ import javax.inject.Inject
  * @property dao Объект доступа к данным [ActionDao].
  * @property periodDao DAO периодов жизни активности.
  * @property recordDao DAO записей — только для подсчёта перед удалением.
+ * @property categoryDao DAO категорий: список, переименование с переносом
+ *   активностей и проверка «пустая ли» перед удалением (решение №33/№36).
  */
 class ActionRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val dao: ActionDao,
     private val periodDao: ActionPeriodDao,
-    private val recordDao: RecordDao
+    private val recordDao: RecordDao,
+    private val categoryDao: CategoryDao
 ) : ActionRepository {
 
     /**
@@ -196,5 +202,42 @@ class ActionRepositoryImpl @Inject constructor(
         return dao.getAllActionsSync().map { entity ->
             entity.toDomain().copy(isActive = entity.id in openPeriodActivityIds)
         }
+    }
+
+    // --- Категории (решение №33, шаг 10) ---
+
+    override fun getCategories(): Flow<List<Category>> =
+        categoryDao.getAll().map { list ->
+            list.map { Category(id = it.id, name = it.name, color = it.color) }
+        }
+
+    override suspend fun addCategory(name: String, color: String): Boolean {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return false
+        if (categoryDao.countByName(trimmed) > 0) return false
+        categoryDao.insert(CategoryEntity(name = trimmed, color = color))
+        return true
+    }
+
+    override suspend fun updateCategory(id: Long, name: String, color: String): Boolean {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return false
+        val existing = categoryDao.getById(id) ?: return false
+        val renamed = trimmed != existing.name
+        if (renamed && categoryDao.countByName(trimmed) > 0) return false
+        database.withTransaction {
+            categoryDao.update(CategoryEntity(id = id, name = trimmed, color = color))
+            // Переименование обязано перенести активности: имя — это связь.
+            if (renamed) categoryDao.renameActions(existing.name, trimmed)
+        }
+        return true
+    }
+
+    override suspend fun deleteCategory(id: Long): Boolean = database.withTransaction {
+        val existing = categoryDao.getById(id) ?: return@withTransaction false
+        // Удалять можно только пустую категорию (решение №36).
+        if (categoryDao.countActions(existing.name) > 0) return@withTransaction false
+        categoryDao.delete(id)
+        true
     }
 }

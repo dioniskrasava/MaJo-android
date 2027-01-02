@@ -124,6 +124,19 @@ object AppDatabaseInstance {
     }
 
     /**
+     * Миграция 8 → 9: таблица категорий (решение №33, шаг 10 плана).
+     *
+     * Создаёт `categories`, заливает стартовый набор (5 текущих + «Духовность»,
+     * Fitness → Спорт) и переводит `actions.category` на имена из таблицы.
+     * Сам SQL — в [Migration8To9.statements]: его же прогоняет JVM-тест.
+     */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            Migration8To9.statements.forEach(database::execSQL)
+        }
+    }
+
+    /**
      * Предоставляет синглтон-экземпляр [AppDatabase].
      *
      * Если INSTANCE уже существует, он возвращается. В противном случае
@@ -143,7 +156,8 @@ object AppDatabaseInstance {
             )
                 .addMigrations(
                     MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                    MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8
+                    MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+                    MIGRATION_8_9
                 )
                 .build().also { db ->
                     INSTANCE = db

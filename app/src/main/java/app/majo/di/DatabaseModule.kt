@@ -35,4 +35,7 @@ object DatabaseModule {
 
     @Provides
     fun provideNoteListDao(database: AppDatabase) = database.noteListDao()
+
+    @Provides
+    fun provideCategoryDao(database: AppDatabase) = database.categoryDao()
 }

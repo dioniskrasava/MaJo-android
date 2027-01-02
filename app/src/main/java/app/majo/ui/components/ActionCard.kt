@@ -35,6 +35,8 @@ import app.majo.ui.theme.PurpleLight
  *
  * @param action Данные активности из доменной модели.
  * @param onClick Лямбда-функция, вызываемая при нажатии на карточку (например, для перехода на экран деталей).
+ * @param categories Все категории — по ним находится цвет чипа активности
+ * (категории редактируемые, цвет живёт в таблице `categories`, решение №33).
  */
 
 @Composable
@@ -43,6 +45,7 @@ fun ActionCard(
     useColors: Boolean,
     cardAlpha: Float,
     onClick: () -> Unit,
+    categories: List<Category> = emptyList(),
     modifier: Modifier = Modifier,
     isDragging: Boolean = false,
     showDragHandle: Boolean = false,
@@ -117,7 +120,13 @@ fun ActionCard(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
-                    CategoryChip(action.category)
+                    CategoryChip(
+                        category = action.category,
+                        // Цвет категории — из таблицы `categories`; если имя
+                        // осиротело (старый импорт), показываем серый как раньше.
+                        colorName = categories.find { it.name == action.category }?.color
+                            ?: "BlueGrey"
+                    )
                 }
             }
             if (showDragHandle) {
@@ -145,25 +154,17 @@ fun ActionCard(
 /**
  * Визуальный бейдж категории ("Chip").
  *
- * Отображает название категории, используя соответствующий цвет (Color) для фона
- * (с прозрачностью) и текста.
+ * Отображает название категории, окрашенное её цветом из таблицы `categories`
+ * (решение №33): цвет приходит снаружи и больше не захардкожен здесь.
  *
- * @param category Категория [ActionCategory] для отображения.
+ * @param category Название категории — имя строки из `categories`.
+ * @param colorName Имя цвета из палитры [app.majo.domain.model.action.ActionColors].
  */
 @Composable
-fun CategoryChip(category: ActionCategory) {
-
-    /**
-     * Выбор цвета для каждой категории.
-     * Здесь цвета жестко закодированы; в крупных проектах их выносят в Theme.
-     */
-    val color = when (category) {
-        ActionCategory.FITNESS -> Color(0xFF4CAF50)    // зелёный
-        ActionCategory.PRODUCTIVITY -> Color(0xFF2196F3) // синий
-        ActionCategory.HEALTH -> Color(0xFFFF9800)     // оранжевый
-        ActionCategory.EDUCATION -> Color(0xFF9C27B0)  // фиолетовый
-        ActionCategory.OTHER -> Color(0xFF607D8B)      // серый
-    }
+fun CategoryChip(category: String, colorName: String) {
+    val configuration = LocalConfiguration.current
+    val isLight = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_NO
+    val color = getColorByName(colorName, isLight)
 
     Box(
         modifier = Modifier
@@ -172,7 +173,7 @@ fun CategoryChip(category: ActionCategory) {
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(
-            text = category.toLocalizedString(),
+            text = category,
             color = color,
             style = MaterialTheme.typography.labelSmall // Небольшой, но заметный шрифт
         )
@@ -215,7 +216,7 @@ private fun previewAction(
     type: ActionType = ActionType.DISTANCE,
     unit: UnitType = UnitType.KM,
     pointsPerUnit: Double = 2.5,
-    category: ActionCategory = ActionCategory.FITNESS,
+    category: String = "Спорт",
     color: String = "Purple"
 ) = Action(
     id = 1L,

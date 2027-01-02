@@ -24,7 +24,7 @@ Domain = *что приложение делает, а не как оно уст
 
 ### Что находится в Domain?
 
-1. **Модели (Action, ActionRecord, UnitType, ActionCategory…)**
+1. **Модели (Action, ActionRecord, UnitType, Category…)**
    Это чистые структуры данных.
 
 2. **Интерфейсы репозиториев**

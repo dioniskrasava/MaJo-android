@@ -1,6 +1,6 @@
 # Экраны MaJo-android
 
-> Сверено с коммитом `a124394` (2026-12-02) + шаг 8 в рабочем дереве, дата сверки 2026-12-02; шаги 1–7 закоммичены, шаг 8 («Обязательное на сегодня») сделан в рабочем дереве.
+> Сверено с коммитом `a124394` (2026-12-02) + шаг 8 в рабочем дереве, дата сверки 2026-12-02 + шаг 10 (редактируемые категории) в рабочем дереве, дата сверки 2027-01-02; шаги 1–7 закоммичены, шаг 8 («Обязательное на сегодня») сделан в рабочем дереве.
 > Дополнено 2026-12-01 (шаг 3, коммит `b640556`): «Случилось» + «Сколько», природа в форме активности, починены `update()` и `collectAsState()`.
 > Дополнено 2026-12-01 (шаг 4, коммит `9a684b5`): общий фильтр природы в журнале, логах, матрице и списке активностей.
 > Дополнено 2026-12-02 (шаг 5, коммит `0c6a652`): архив на периодах — вкладка «Активные / Архив», кнопки «В архив»/«Вернуть», пометка архивных в истории, «Показать архивные» в выборе записи.
@@ -18,6 +18,8 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 ├── records      → RecordListScreen        «Журнал» (главный, вкладка)
 │     ├── ⋮ Логи        → LogsScreen
 │     ├── ⋮ Матрица     → MatrixScreen → MatrixSettingsScreen → TickerSettingsScreen
+│     ├── ⋮ Типы активностей → ActionListScreen (см. «Активности»)
+│     ├── ⋮ Категории   → CategoriesScreen (шаг 10)
 │     ├── запись        → AddRecordScreen (add_record / edit_record)
 │     └── FAB +         → AddRecordScreen
 ├── notes        → NotesScreen             «Заметки» (вкладка, заглушка)
@@ -35,6 +37,7 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 | Журнал | `screens/record_list/RecordListScreen.kt`, `RecordListViewModel.kt` | `RecordListViewModel` (`@HiltViewModel`) | `StateFlow<Map<ActionRecord, Action?>>`, `StateFlow<Long>`, `StateFlow<List<Action>>` (`dailyActions`), `StateFlow<List<ActionRecord>>` (`dayRecords`) — шаг 8 |
 | Заметки | `screens/notes/NotesScreen.kt` | — | нет, заглушка |
 | Активности | `screens/action_list/*` | `ActionListViewModel` | `ActionListState(actions, isLoading, error)` |
+| Категории | `screens/categories/*` | `CategoriesViewModel` | `CategoriesState` |
 | Активность (форма) | `screens/add_action/*` | `AddActionViewModel` | `AddActionState` |
 | Запись (форма) | `screens/add_record/*` | `AddRecordViewModel` | набор `StateFlow`: activities, selectedAction, recordValue, calculatedPoints, timestamp, isEditMode… |
 | Логи | `screens/logs/*` | `LogsViewModel` | `StateFlow<List<LogListItem>>` |
@@ -55,7 +58,7 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 
 **UI-блоки:**
 
-- `TopAppBar` «Журнал» с меню «⋮» → «Логи», «Матрица»;
+- `TopAppBar` «Журнал» с меню «⋮» → «Логи», «Матрица», «Типы активностей», «Категории»;
 - `DateControlBar` — `<` дата/«Сегодня» `>`; следующий день заблокирован, если это сегодня;
 - `DaySummaryCard` — сумма `totalPoints` за день (формат `%.1f`) + слово «очков»;
 - `NatureFilterRow` — общий фильтр природы (шаг 4), тот же выбор на всех экранах;
@@ -343,7 +346,32 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 
 ---
 
-## 12. Сводная таблица «экран → файлы»
+## 12. Категории (`categories`) — шаг 10
+
+**Файлы:** `screens/categories/CategoriesScreen.kt`, `CategoriesViewModel.kt`, `CategoriesState.kt`
+(фабрика VM — `CategoriesViewModelFactory` в том же файле).
+
+**Что делает:** управление категориями активностей (решение №33). Открывается из меню «⋮»
+на Трекере → «Категории». Маршрут `categories`.
+
+**UI-блоки:**
+
+- `SimpleTopAppBar` «Категории»: назад + кнопка `+` (добавить);
+- список строк: цветной кружок (`getColorByName(categories.color)`), название,
+  ✎ (переименовать/покрасить), 🗑 (удалить, красным);
+- пустой список: «Категорий пока нет — добавьте кнопкой «+» сверху»;
+- диалог add/edit: поле «Название» + общий `ColorPicker` (палитра `ActionColors`
+  c добавленным `BlueGrey`); ошибки пишет VM («Название не может быть пустым или занято»);
+- диалог «Удалить нельзя»: у категории есть активности — репозиторий вернул `false` (№36).
+
+**Логика VM:** подписка на `ActionRepository.getCategories()`; `addCategory`,
+`updateCategory` (переименование переносит активности одной транзакцией),
+`deleteCategory` (только если активностей нет). Цвета живут в `categories.color`
+(имя палитры); чип на карточке (`CategoryChip`) берёт его из списка категорий.
+
+---
+
+## 13. Сводная таблица «экран → файлы»
 
 | Экран | Screen | ViewModel | State | Factory | Маршрут |
 |---|---|---|---|---|---|
@@ -359,3 +387,4 @@ MainScreen (Scaffold: BottomAppBar + FAB)
 | Статистика | `statistics/StatisticsScreen.kt` | `StatisticsViewModel.kt` | `StatisticsState.kt` | — (Hilt) | `statistics` |
 | Справка (список) | `help_topics/HelpTopicsScreen.kt` | — | — | — | `help_topics` |
 | Справка (статья) | `help_topics/HelpDetailScreen.kt` | — | — | — | `help_detail/{topicId}` |
+| Категории | `categories/CategoriesScreen.kt` | `CategoriesViewModel.kt` | `CategoriesState.kt` | `CategoriesViewModelFactory.kt` (в файле VM) | `categories` |

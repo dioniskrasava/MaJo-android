@@ -4,11 +4,13 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import app.majo.data.local.ActionEntity
 import app.majo.data.local.ActionPeriodEntity
+import app.majo.data.local.CategoryEntity
 import app.majo.data.local.NoteEntity
 import app.majo.data.local.NoteListEntity
 import app.majo.data.local.RecordEntity
 import app.majo.data.local.dao.ActionDao
 import app.majo.data.local.dao.ActionPeriodDao
+import app.majo.data.local.dao.CategoryDao
 import app.majo.data.local.dao.NoteDao
 import app.majo.data.local.dao.NoteListDao
 import app.majo.data.local.dao.RecordDao
@@ -34,15 +36,18 @@ import app.majo.data.local.dao.RecordDao
  *   Миграция: [AppDatabaseInstance.MIGRATION_6_7].
  * - 8 — `actions.icon`: выбранная пользователем иконка активности.
  *   Миграция: [AppDatabaseInstance.MIGRATION_7_8].
+ * - 9 — таблица `categories`: редактируемые категории (решение №33).
+ *   Имена enum в `actions.category` переведены на имена из новой таблицы.
+ *   Миграция: [AppDatabaseInstance.MIGRATION_8_9].
  */
 @Database(
     // entities: Список всех классов-сущностей (таблиц) в базе данных.
     entities = [
         ActionEntity::class, RecordEntity::class, ActionPeriodEntity::class,
-        NoteListEntity::class, NoteEntity::class
+        NoteListEntity::class, NoteEntity::class, CategoryEntity::class
     ],
     // version: Версия базы данных. Должна увеличиваться при изменении схемы (например, добавлении столбца).
-    version = 8
+    version = 9
 )
 abstract class AppDatabase : RoomDatabase() {
 
@@ -65,4 +70,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
 
     abstract fun noteListDao(): NoteListDao
+
+    abstract fun categoryDao(): CategoryDao
 }

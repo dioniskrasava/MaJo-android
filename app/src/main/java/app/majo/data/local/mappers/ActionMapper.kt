@@ -4,7 +4,6 @@ import app.majo.data.local.ActionEntity
 import app.majo.data.local.ActionPeriodEntity
 import app.majo.data.local.ActionWithStatus
 import app.majo.domain.model.action.Action
-import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.model.action.ActionNature
 import app.majo.domain.model.action.ActionPeriod
 import app.majo.domain.model.action.ActionType
@@ -33,7 +32,8 @@ fun ActionEntity.toDomain(): Action = Action(
     type = ActionType.valueOf(type),
     unit = UnitType.valueOf(unit),
     pointsPerUnit = pointsPerUnit,
-    category = ActionCategory.valueOf(category),
+    // Категория — не enum, а имя строки из `categories`: как есть.
+    category = category,
     isActive = isActive,
     createdAt = createdAt,
     color = color,
@@ -69,7 +69,7 @@ fun Action.toEntity(): ActionEntity = ActionEntity(
     type = type.name,
     unit = unit.name,
     pointsPerUnit = pointsPerUnit,
-    category = category.name,
+    category = category,
     isActive = isActive,
     createdAt = createdAt,
     color = color,

@@ -3,7 +3,6 @@ package app.majo.ui.screens.statistics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import app.majo.domain.model.action.ActionCategory
 import app.majo.domain.repository.ActionRepository
 import app.majo.domain.repository.RecordRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,8 +48,9 @@ class StatisticsViewModel @Inject constructor(
             actionMap[id]?.let { action -> TopAction(action, points) }
         }.sortedByDescending { it.totalPoints }.take(5)
 
-        // Очки по категориям (исправлено)
-        val categoryPoints = mutableMapOf<ActionCategory, Double>()
+        // Очки по категориям (исправлено): ключ — название категории, оно же
+        // имя строки в `actions.category` (решение №33).
+        val categoryPoints = mutableMapOf<String, Double>()
         records.forEach { record ->
             actionMap[record.activityId]?.category?.let { category ->
                 categoryPoints[category] = (categoryPoints[category] ?: 0.0) + record.totalPoints

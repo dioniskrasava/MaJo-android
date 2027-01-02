@@ -44,6 +44,30 @@ class AddActionViewModel(
     var state = MutableStateFlow(AddActionState())
         private set
 
+    init {
+        // Категории редактируемые (решение №33): список приходит из базы,
+        // форма не знает о нём ничего, кроме имён.
+        viewModelScope.launch {
+            repository.getCategories().collect { categories ->
+                val names = categories.map { it.name }
+                state.update { s ->
+                    val known = s.category in names
+                    s.copy(
+                        categories = names,
+                        category = when {
+                            known -> s.category
+                            // Новая форма: берём первую существующую категорию.
+                            // Форма редактирования имя сохраняет: молча менять
+                            // категорию загруженной активности нельзя.
+                            !s.isEditMode && names.isNotEmpty() -> names.first()
+                            else -> s.category
+                        }
+                    )
+                }
+            }
+        }
+    }
+
     /**
      * Обработка событий, поступающих от UI ([AddActionEvent]).
      *

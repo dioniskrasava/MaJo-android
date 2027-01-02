@@ -1,6 +1,7 @@
 package app.majo.ui.screens.action_list
 
 import app.majo.domain.model.action.Action
+import app.majo.domain.model.action.Category
 
 /**
  * Состояние экрана списка активностей.
@@ -23,6 +24,11 @@ data class ActionListState(
      * ("Добавьте первую активность") или сообщение об ошибке.
      */
     val actions: List<Action> = emptyList(),
+
+    /**
+     * Все категории (решение №33): по ним карточки находят цвет своего чипа.
+     */
+    val categories: List<Category> = emptyList(),
 
     /**
      * Показывает, идёт ли загрузка данных.
