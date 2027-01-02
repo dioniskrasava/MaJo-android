@@ -41,6 +41,8 @@
     <string name="notes_settings_title">Настройки заметок</string>
     <string name="notes_settings_max_pins">Максимум закреплённых</string>
     <string name="notes_settings_pins_error">От 1 до 50</string>
+    <string name="record_from_note">(задача: %1$s)</string>
+    <string name="record_from_note_short">(из заметок)</string>
     <string name="settings_title">Настройки</string>
     <string name="add_record_title">Добавить запись</string>
     <string name="edit_record_title">Редактировать запись</string>

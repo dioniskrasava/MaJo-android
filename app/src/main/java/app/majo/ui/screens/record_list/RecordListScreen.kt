@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.action.dailyProgress
@@ -59,6 +60,8 @@ fun RecordListScreen(
     // на сегодня» (шаг 8) считает сумму по записям, а не по карте «запись → активность».
     val dailyActions by viewModel.dailyActions.collectAsState()
     val dayRecords by viewModel.dayRecords.collectAsState()
+    // Названия заметок — для пометки записей, созданных из задач.
+    val noteNames by viewModel.noteNames.collectAsState()
 
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -195,9 +198,20 @@ fun RecordListScreen(
                 items(visibleEntries) { entry ->
                     val record = entry.key
                     val action = entry.value
+                    val noteId = record.noteId
                     RecordItem(
                         record = record,
                         action = action,
+                        noteMarker = if (noteId == null) {
+                            null
+                        } else {
+                            val name = noteNames[noteId]
+                            if (name != null) {
+                                stringResource(R.string.record_from_note, name)
+                            } else {
+                                stringResource(R.string.record_from_note_short)
+                            }
+                        },
                         useColors = settingsState.useActionColors,   // передаём флаг
                         cardAlpha = settingsState.cardAlpha,
                         onClick = { onRecordClick(record.id) }
@@ -303,6 +317,7 @@ fun DaySummaryCard(totalPoints: Double) {
 fun RecordItem(
     record: ActionRecord,
     action: Action?,
+    noteMarker: String? = null,
     useColors: Boolean,
     cardAlpha: Float,
     onClick: () -> Unit
@@ -379,6 +394,17 @@ fun RecordItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
+                // Запись создана из задачи на экране «Заметки» — мелким
+                // шрифтом в скобках (просьба автора, 2027-01-01).
+                if (noteMarker != null) {
+                    Text(
+                        text = noteMarker,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.majo.domain.model.action.Action
 import app.majo.domain.model.record.ActionRecord
 import app.majo.domain.repository.ActionRepository
+import app.majo.domain.repository.NoteRepository
 import app.majo.domain.repository.RecordRepository
 import app.majo.ui.util.atStartOfDay
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,7 +25,8 @@ import javax.inject.Inject
 @HiltViewModel
 class RecordListViewModel @Inject constructor(
     private val actionRepository: ActionRepository,
-    private val recordRepository: RecordRepository
+    private val recordRepository: RecordRepository,
+    private val noteRepository: NoteRepository
 ) : ViewModel() {
 
     // Текущий день, который мы отображаем (в миллисекундах начала дня)
@@ -54,6 +56,18 @@ class RecordListViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
+        )
+
+    /**
+     * Названия заметок (id → текст): для пометки в журнале, что запись
+     * создана из задачи на экране «Заметки».
+     */
+    val noteNames: StateFlow<Map<Long, String>> = noteRepository.getAllNotes()
+        .map { notes -> notes.associate { it.id to it.text } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyMap()
         )
 
     /**

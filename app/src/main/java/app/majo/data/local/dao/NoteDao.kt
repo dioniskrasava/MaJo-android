@@ -24,6 +24,10 @@ interface NoteDao {
     @Query("SELECT * FROM notes WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): NoteEntity?
 
+    /** Все заметки реактивно — для пометок в журнале (id → текст). */
+    @Query("SELECT * FROM notes")
+    fun getAll(): Flow<List<NoteEntity>>
+
     @Insert
     suspend fun insert(note: NoteEntity): Long
 

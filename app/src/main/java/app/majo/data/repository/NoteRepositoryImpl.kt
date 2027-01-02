@@ -22,6 +22,9 @@ class NoteRepositoryImpl @Inject constructor(
     override fun getNotesForList(listId: Long): Flow<List<Note>> =
         noteDao.getByList(listId).map { list -> list.map { it.toDomain() } }
 
+    override fun getAllNotes(): Flow<List<Note>> =
+        noteDao.getAll().map { list -> list.map { it.toDomain() } }
+
     override fun getArchivedNotes(): Flow<List<Note>> =
         noteDao.getArchived().map { list -> list.map { it.toDomain() } }
 

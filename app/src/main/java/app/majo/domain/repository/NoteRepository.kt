@@ -18,6 +18,9 @@ interface NoteRepository {
     /** Заметки списка: не в архиве, закреплённые сверху, новые ниже. */
     fun getNotesForList(listId: Long): Flow<List<Note>>
 
+    /** Все заметки реактивно — для пометок записей в журнале. */
+    fun getAllNotes(): Flow<List<Note>>
+
     /** Архивные заметки всех списков. */
     fun getArchivedNotes(): Flow<List<Note>>
 
