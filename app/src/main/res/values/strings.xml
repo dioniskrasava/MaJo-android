@@ -1,9 +1,9 @@
 <resources>
     <string name="app_name">MaJo</string>
     <!-- Основные экраны -->
-    <string name="records_title">Записи</string>
+    <string name="records_title">Трекер</string>
     <string name="activities_title">Активности</string>
-    <string name="notes_title">Заметки</string>
+    <string name="notes_title">Скрэтч</string>
     <string name="notes_empty">Заметок нет</string>
     <string name="notes_inbox">Входящий</string>
     <string name="notes_fab_note">Заметка</string>

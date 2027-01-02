@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">MaJo</string>
-    <string name="records_title">Records</string>
+    <string name="records_title">Tracker</string>
     <string name="activities_title">Activities</string>
-    <string name="notes_title">Notes</string>
+    <string name="notes_title">Scratch</string>
     <string name="notes_empty">No notes yet</string>
     <string name="notes_inbox">Inbox</string>
     <string name="notes_fab_note">Note</string>
