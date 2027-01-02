@@ -52,6 +52,7 @@ fun RecordListScreen(
     onRecordClick: (Long) -> Unit,
     onLogsClick: () -> Unit,
     onMatrixClick: () -> Unit,
+    onActivityTypesClick: () -> Unit = {},
     onAddRecordClick: (Long, Long) -> Unit = { _, _ -> }
 ) {
     val recordsMap by viewModel.recordsWithActivities.collectAsState()
@@ -120,6 +121,15 @@ fun RecordListScreen(
                                 // предполагаем, что onLogsClick теперь заменён на более общий вызов
                                 // или добавим новый callback onMatrixClick
                                 onMatrixClick() // нужно добавить в параметры
+                            }
+                        )
+
+                        // «Типы активностей» перенесены сюда из настроек (просьба автора, 2027-01-02)
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.activity_types)) },
+                            onClick = {
+                                menuExpanded = false
+                                onActivityTypesClick()
                             }
                         )
                     }

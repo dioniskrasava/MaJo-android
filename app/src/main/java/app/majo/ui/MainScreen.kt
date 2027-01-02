@@ -212,6 +212,8 @@ fun MainScreen(
                         navController.navigate(Screen.Logs.route)
                     },
                     onMatrixClick = { navController.navigate("matrix") },
+                    // «Типы активностей» — пункт меню «трёх точек» на Трекере
+                    onActivityTypesClick = { navController.navigate(Screen.Activities.route) },
                     // Из блока «Обязательное на сегодня» (шаг 8) сразу в запись
                     // этой активности за выбранный день: человек уже знает, что записать.
                     onAddRecordClick = { activityId, dayStart ->
@@ -279,8 +281,7 @@ fun MainScreen(
                     onLanguageChange = {
                         context.findActivity().recreate()   // перезапуск после сохранения языка
                     },
-                    onNavigateToHelp = { navController.navigate("help_topics") },
-                    onNavigateToActivities = { navController.navigate(Screen.Activities.route) }
+                    onNavigateToHelp = { navController.navigate("help_topics") }
                 )
             }
 

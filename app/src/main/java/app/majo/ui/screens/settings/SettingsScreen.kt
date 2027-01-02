@@ -37,8 +37,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel,
     onLanguageChange: () -> Unit,
-    onNavigateToHelp: () -> Unit,
-    onNavigateToActivities: () -> Unit
+    onNavigateToHelp: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
@@ -103,13 +102,8 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            // Секция: Данные приложения (наверх: то, что раньше было вкладкой «Активности»)
-            SettingsSection(title = stringResource(R.string.app_data_section)) {
-                SettingsButtonItem(
-                    title = stringResource(R.string.activities_title),
-                    onClick = { onNavigateToActivities() }
-                )
-            }
+            // Секция: Данные приложения — пункт «Активности» перенесён в меню
+            // «трёх точек» на экране «Трекер» (просьба автора, 2027-01-02).
 
             // Секция: Язык и регион
             SettingsSection(title = stringResource(R.string.language_region)) {
