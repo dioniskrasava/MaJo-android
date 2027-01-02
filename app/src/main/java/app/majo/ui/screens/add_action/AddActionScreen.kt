@@ -23,6 +23,7 @@ import app.majo.domain.model.action.ActionType
 import app.majo.domain.model.action.UnitType
 import app.majo.ui.common.SimpleTopAppBar
 import app.majo.R
+import app.majo.ui.components.ActionIcons
 import app.majo.ui.theme.getColorByName
 import app.majo.ui.util.toLocalizedString
 import androidx.compose.ui.graphics.Color
@@ -188,6 +189,17 @@ fun AddActivityScreen(
                 colors = state.availableColors,
                 selectedColor = state.color,
                 onColorSelected = { viewModel.onEvent(AddActionEvent.OnColorChange(it)) }
+            )
+            Spacer(Modifier.height(HEIGHT_SPACER.dp))
+
+            // Выбор иконки: показывается вместо иконки по типу активности.
+            // Пустой выбор не предлагается — по нему показалась бы иконка по типу,
+            // что для нового пользователя выглядело бы как «клик не сработал».
+            Text(stringResource(R.string.select_icon), style = MaterialTheme.typography.titleSmall)
+            IconPicker(
+                icons = ActionIcons.available,
+                selectedIcon = state.icon,
+                onIconSelected = { viewModel.onEvent(AddActionEvent.OnIconChange(it)) }
             )
             Spacer(Modifier.height(HEIGHT_SPACER.dp))
 
@@ -439,6 +451,59 @@ fun ColorPicker(
                     color = if (colorName == selectedColor) MaterialTheme.colorScheme.primary else Color.Transparent
                 )
             ) {}
+        }
+    }
+}
+
+// ВЫБОР ИКОНКИ
+/**
+ * Сетка иконок для активности.
+ *
+ * Сетка (а не прокручиваемый ряд, как у цвета): иконок ~22 и они без подписей —
+ * так все видны сразу. Выбранная обведена рамкой, как в [ColorPicker].
+ *
+ * @param icons Имена иконок из каталога [ActionIcons.available].
+ * @param selectedIcon Текущее выбранное имя ("" — ничего не выбрано).
+ * @param onIconSelected Колбэк при выборе иконки.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun IconPicker(
+    icons: List<String>,
+    selectedIcon: String,
+    onIconSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        icons.forEach { iconName ->
+            val vector = ActionIcons[iconName] ?: return@forEach
+            Surface(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable { onIconSelected(iconName) },
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(
+                    width = if (iconName == selectedIcon) 3.dp else 1.dp,
+                    color = if (iconName == selectedIcon) MaterialTheme.colorScheme.primary else Color.Transparent
+                )
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = vector,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
         }
     }
 }

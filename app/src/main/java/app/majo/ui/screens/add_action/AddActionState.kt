@@ -63,6 +63,8 @@ data class AddActionState(
     val editId: Long? = null,
     val color: String = ActionColors.availableColors.first(),   // выбранный цвет
     val availableColors: List<String> = ActionColors.availableColors,   // список всех цветов
+    // Выбранная иконка: имя из ActionIcons; "" — не выбрана (показывается иконка по типу).
+    val icon: String = "",
     val isArchived: Boolean = false,
     val recordsCount: Int = 0,
     val pendingDeleteBlocked: Boolean = false

@@ -112,6 +112,18 @@ object AppDatabaseInstance {
     }
 
     /**
+     * Миграция 7 → 8: иконка активности (`actions.icon`).
+     *
+     * Старые строки получают `''` — «иконка не выбиралась», UI продолжает
+     * показывать иконку по типу активности, как до миграции.
+     */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("ALTER TABLE actions ADD COLUMN icon TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
+    /**
      * Предоставляет синглтон-экземпляр [AppDatabase].
      *
      * Если INSTANCE уже существует, он возвращается. В противном случае
@@ -131,7 +143,7 @@ object AppDatabaseInstance {
             )
                 .addMigrations(
                     MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                    MIGRATION_5_6, MIGRATION_6_7
+                    MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8
                 )
                 .build().also { db ->
                     INSTANCE = db

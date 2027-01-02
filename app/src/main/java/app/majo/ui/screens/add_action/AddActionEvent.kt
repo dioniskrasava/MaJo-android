@@ -92,6 +92,12 @@ sealed interface AddActionEvent {
     data class OnColorChange(val color: String) : AddActionEvent
 
     /**
+     * Событие: пользователь выбрал иконку активности.
+     * @property icon Имя иконки из каталога `ActionIcons` ("" — сбросить на иконку по типу).
+     */
+    data class OnIconChange(val icon: String) : AddActionEvent
+
+    /**
      * Событие: Пользователь нажал «Удалить».
      *
      * Удаление возможно только для активности без записей. Если история есть,

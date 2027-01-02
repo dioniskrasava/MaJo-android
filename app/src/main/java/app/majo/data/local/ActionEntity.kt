@@ -54,5 +54,8 @@ data class ActionEntity(
     @ColumnInfo(defaultValue = "0")
     val isDaily: Boolean = false,
     // Nullable: у обычных активностей минимума нет.
-    val dailyMinValue: Double? = null
+    val dailyMinValue: Double? = null,
+    // Имя выбранной иконки; '' — не выбиралась, показывается иконка по типу.
+    @ColumnInfo(defaultValue = "")
+    val icon: String = ""
 )

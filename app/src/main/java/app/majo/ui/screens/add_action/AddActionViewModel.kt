@@ -119,6 +119,9 @@ class AddActionViewModel(
             is AddActionEvent.OnColorChange ->
                 state.update { it.copy(color = event.color) }
 
+            is AddActionEvent.OnIconChange ->
+                state.update { it.copy(icon = event.icon) }
+
             AddActionEvent.OnSaveClick ->
                 save() // Запускает валидацию и сохранение/обновление
 
@@ -179,6 +182,7 @@ class AddActionViewModel(
                 category = s.category,
                 nature = s.nature,
                 color = s.color,
+                icon = s.icon,
                 isDaily = s.isDaily,
                 // У «Да/Нет» минимум не нужен: «Да» — это факт, величина не сравнивается.
                 dailyMinValue = if (s.type == ActionType.BINARY) null else dailyMin?.takeIf { it > 0.0 }
@@ -237,6 +241,7 @@ class AddActionViewModel(
                         isEditMode = true,
                         editId = id,
                         color = it.color,
+                        icon = it.icon,
                         isArchived = !it.isActive,
                         recordsCount = recordsCount
                     )
@@ -287,6 +292,7 @@ class AddActionViewModel(
                 category = s.category,
                 nature = s.nature,
                 color = s.color,
+                icon = s.icon,
                 // «Ежедневная» + минимум редактируются формой (шаг 8), но у вредной
                 // и у «Да/Нет» они не имеют смысла: метка снимается, минимум обнуляется.
                 isDaily = s.isDaily && s.nature != ActionNature.HARMFUL,

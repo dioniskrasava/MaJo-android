@@ -41,7 +41,8 @@ fun ActionEntity.toDomain(): Action = Action(
     nature = ActionNature.valueOf(nature),
     sortOrder = sortOrder,
     isDaily = isDaily,
-    dailyMinValue = dailyMinValue
+    dailyMinValue = dailyMinValue,
+    icon = icon
 )
 
 /**
@@ -76,7 +77,8 @@ fun Action.toEntity(): ActionEntity = ActionEntity(
     nature = nature.name,
     sortOrder = sortOrder,
     isDaily = isDaily,
-    dailyMinValue = dailyMinValue
+    dailyMinValue = dailyMinValue,
+    icon = icon
 )
 
 /**

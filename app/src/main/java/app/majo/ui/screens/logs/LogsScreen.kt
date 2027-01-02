@@ -145,7 +145,7 @@ fun LogsItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = if (action != null) getActionIcon(action.type) else Icons.Default.Delete,
+                imageVector = if (action != null) getActionIcon(action) else Icons.Default.Delete,
                 contentDescription = null,
                 tint = if (action != null) iconColor else MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(32.dp)

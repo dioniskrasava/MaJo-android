@@ -357,7 +357,7 @@ fun RecordItem(
         ) {
             if (action != null) {
                 Icon(
-                    imageVector = getActionIcon(action.type),
+                    imageVector = getActionIcon(action),
                     contentDescription = null,
                     tint = iconColor,
                     modifier = Modifier.size(32.dp)

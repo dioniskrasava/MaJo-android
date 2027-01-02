@@ -77,7 +77,7 @@ fun ActionCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = getActionIcon(action.type),
+                imageVector = getActionIcon(action),
                 contentDescription = action.name,
                 tint = MaterialTheme.colorScheme.primary, // Иконка тоже цветная (или можно оставить primary)
                 modifier = Modifier.size(32.dp)

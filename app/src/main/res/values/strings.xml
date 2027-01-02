@@ -189,6 +189,7 @@
     <string name="no_records">нет записей</string>
     <string name="use_action_colors">Использовать пользовательские цвета активностей</string>
     <string name="select_color">Выбранный цвет</string>
+    <string name="select_icon">Иконка</string>
     <string name="theme_label_on_settings_screen">"Тема приложения : "</string>
     <string name="export_to_json">Экспортировать данные в JSON</string>
     <!-- Импорт JSON (шаг 9) -->

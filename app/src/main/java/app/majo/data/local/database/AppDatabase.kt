@@ -32,6 +32,8 @@ import app.majo.data.local.dao.RecordDao
  *   Миграция: [AppDatabaseInstance.MIGRATION_5_6].
  * - 7 — `records.noteId`: привязка записи к задаче с экрана «Заметки».
  *   Миграция: [AppDatabaseInstance.MIGRATION_6_7].
+ * - 8 — `actions.icon`: выбранная пользователем иконка активности.
+ *   Миграция: [AppDatabaseInstance.MIGRATION_7_8].
  */
 @Database(
     // entities: Список всех классов-сущностей (таблиц) в базе данных.
@@ -40,7 +42,7 @@ import app.majo.data.local.dao.RecordDao
         NoteListEntity::class, NoteEntity::class
     ],
     // version: Версия базы данных. Должна увеличиваться при изменении схемы (например, добавлении столбца).
-    version = 7
+    version = 8
 )
 abstract class AppDatabase : RoomDatabase() {
 

@@ -51,5 +51,12 @@ data class Action(
     val nature: ActionNature = ActionNature.NEUTRAL,
     val sortOrder: Int = 0,
     val isDaily: Boolean = false,
-    val dailyMinValue: Double? = null
+    val dailyMinValue: Double? = null,
+    /**
+     * Иконка активности: имя из каталога иконок (`ui/components/ActionIcons.kt`).
+     * Пустая строка — иконка не выбиралась, UI показывает иконку по [type]
+     * (поведение до появления поля). Хранится строкой, чтобы не тащить
+     * Compose в domain.
+     */
+    val icon: String = ""
 )
